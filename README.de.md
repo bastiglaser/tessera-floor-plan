@@ -15,7 +15,19 @@ Ein Tipp auf einen Raum öffnet Thermostat, Lampen und Steckdosen.
 
 Das Bild ist ein festes Bild: Es lässt sich nicht drehen oder zoomen.
 
-## Einrichten
+## Einrichten in drei Schritten
+
+Die **[Einrichtungsseite](https://bastiglaser.github.io/tessera-floor-plan/)** erledigt die Arbeit im Browser, auch am Handy. Sie zeichnet dir das 3D-Bild, du brauchst also kein eigenes.
+
+1. **Räume holen.** Die Abfrage von der Seite in den Vorlagen-Editor von Home Assistant kopieren und die Antwort zurück. Deine Bereiche kommen mit
+   Lampen, Thermostaten, Sensoren und Steckdosen.
+2. **Räume zurechtschieben.** An ihren Platz ziehen. Antippen, um auszuwählen, was ein Raum zeigt.
+3. **Herunterladen.** Du bekommst Bild und Sensor, und die Seite sagt, wohin die beiden Dateien gehören.
+
+Danach in Tessera das Plugin hinzufügen, **Grundriss** auf eine eigene Seite legen und `sensor.tessera_floor_plan` wählen. Was du auf der Seite
+einträgst, verlässt deinen Browser nicht. Die Seite liegt auch in diesem Repository: herunterladen und `docs/index.html` öffnen.
+
+## Einrichten von Hand
 
 Du brauchst vier Dinge: das Plugin, ein Bild, eine Datei und einen Sensor. Zum Ausprobieren nimm zuerst das Beispielbild
 [`examples/floorplan.png`](examples/floorplan.png).

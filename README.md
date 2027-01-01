@@ -15,7 +15,19 @@ darker. A tap on a room opens its thermostat, its lamps and its sockets.
 
 The picture is a picture: it does not turn or zoom.
 
-## Set up
+## Set up in three steps
+
+The **[set-up page](https://bastiglaser.github.io/tessera-floor-plan/)** does the work in your browser, on a phone too. It draws the 3D picture for you, so you need none of your own.
+
+1. **Get your rooms.** Copy the question from the page into Home Assistant's template editor and the answer back. Your areas come with their lamps,
+   thermostats, sensors and sockets.
+2. **Put the rooms in place.** Drag them where they belong. Tap one to choose what it shows.
+3. **Download.** You get the picture and the sensor, and the page says where the two files go.
+
+Then add the plugin in Tessera, place **Floor plan** on a page of its own and choose `sensor.tessera_floor_plan`. What you enter on the page never
+leaves your browser. The page is also in this repository: download it and open `docs/index.html`.
+
+## Set up by hand
 
 You need four things: the plugin, a picture, one file and one sensor. To see it work first, take the example picture
 [`examples/floorplan.png`](examples/floorplan.png) and come back for your own later.
@@ -112,4 +124,4 @@ signing in by anyone who can reach your Home Assistant and knows their name, so 
 
 ## Made by
 
-[bastiglaser](https://github.com/bastiglaser), with the help of AI. MIT licence.
+[bastiglaser](https://github.com/bastiglaser), with the help of AI. MIT licence. The set-up page draws with [three.js](https://threejs.org) (MIT, `docs/three.LICENSE.txt`).
