@@ -20,8 +20,9 @@ The picture is a picture: it does not turn or zoom.
 Everything is set with the mouse or a finger: no file to edit, no YAML. Two parts belong together: the integration in Home Assistant holds your
 rooms and the picture, the plugin in Tessera shows them.
 
-1. **The integration.** You need [HACS](https://hacs.xyz). [Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=bastiglaser&repository=tessera-floor-plan&category=integration), choose **Download** and restart Home Assistant
-   when it asks. (By hand: HACS > the three dots > **Custom repositories**, this repository's address, type Integration.)
+1. **The integration.** [Open this repository in Home Assistant's Marketplace](https://my.home-assistant.io/redirect/hacs_repository/?owner=bastiglaser&repository=tessera-floor-plan&category=integration), choose
+   **Download** and restart Home Assistant when it asks. (By hand: Settings > **Marketplace** > **Add from link**, `bastiglaser/tessera-floor-plan`.)
+   Before Home Assistant 2026.11 the same link opens [HACS](https://hacs.xyz), which the Marketplace has replaced since.
 2. **Add it.** [Add Tessera Floor Plan](https://my.home-assistant.io/redirect/config_flow_start/?domain=tessera_floor_plan), or Settings > Devices & services > Add integration. Give the plan a name.
 3. **Your rooms.** Open **Floor plan** in the sidebar (administrators see it). Your areas are there with their lamps, thermostats, sensors and sockets.
    Drag them where they belong, tap one to choose what it shows, and press **Save**. The page draws the 3D picture, or takes one of your own.
@@ -33,7 +34,7 @@ pictures are part of Home Assistant's backups. Needs Home Assistant 2026.2 or la
 
 ## Set up by hand
 
-Only for those who would rather write YAML, or have no HACS. The [set-up page on the web](https://bastiglaser.github.io/tessera-floor-plan/) writes the
+Only for those who would rather write YAML, or cannot use the Marketplace. The [set-up page on the web](https://bastiglaser.github.io/tessera-floor-plan/) writes the
 file and draws the picture for you in the browser; the steps below do it all by hand.
 
 ## Set up by hand

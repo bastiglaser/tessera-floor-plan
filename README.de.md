@@ -20,9 +20,9 @@ Das Bild ist ein festes Bild: Es lässt sich nicht drehen oder zoomen.
 Alles geht mit Maus oder Finger: keine Datei bearbeiten, kein YAML. Zwei Teile gehören zusammen: Die Integration in Home Assistant hält Räume und
 Bild, das Plugin in Tessera zeigt sie.
 
-1. **Integration laden.** Du brauchst [HACS](https://hacs.xyz). [Dieses Repository in HACS öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=bastiglaser&repository=tessera-floor-plan&category=integration), **Herunterladen** wählen und Home
-   Assistant neu starten, wenn es darum bittet. (Von Hand: HACS > drei Punkte > **Benutzerdefinierte Repositories**, Adresse dieses Repositorys, Typ
-   Integration.)
+1. **Integration laden.** [Dieses Repository im Marketplace von Home Assistant öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=bastiglaser&repository=tessera-floor-plan&category=integration),
+   **Herunterladen** wählen und Home Assistant neu starten, wenn es darum bittet. (Von Hand: Einstellungen > **Marketplace** > **Über Link hinzufügen**,
+   `bastiglaser/tessera-floor-plan`.) Vor Home Assistant 2026.11 öffnet derselbe Link [HACS](https://hacs.xyz), das der Marketplace abgelöst hat.
 2. **Hinzufügen.** [Tessera Floor Plan hinzufügen](https://my.home-assistant.io/redirect/config_flow_start/?domain=tessera_floor_plan) oder Einstellungen > Geräte & Dienste > Integration hinzufügen. Dem Grundriss einen Namen geben.
 3. **Räume.** In der Seitenleiste **Grundriss** öffnen (sichtbar für Administratoren). Deine Bereiche sind mit Lampen, Thermostaten, Sensoren und
    Steckdosen schon da. An ihren Platz ziehen, antippen, um auszuwählen, was ein Raum zeigt, und **Speichern**. Das 3D-Bild zeichnet die Seite, oder
@@ -35,7 +35,7 @@ noch einmal hinzu. Pläne und Bilder sind in den Backups von Home Assistant enth
 
 ## Einrichten von Hand
 
-Nur für alle, die lieber YAML schreiben oder kein HACS haben. Die [Einrichtungsseite im Web](https://bastiglaser.github.io/tessera-floor-plan/) schreibt
+Nur für alle, die lieber YAML schreiben oder den Marketplace nicht nutzen können. Die [Einrichtungsseite im Web](https://bastiglaser.github.io/tessera-floor-plan/) schreibt
 die Datei und zeichnet das Bild im Browser; die Schritte hier machen alles von Hand.
 
 ## Einrichten von Hand
