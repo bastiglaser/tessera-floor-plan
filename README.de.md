@@ -15,17 +15,28 @@ Ein Tipp auf einen Raum öffnet Thermostat, Lampen und Steckdosen.
 
 Das Bild ist ein festes Bild: Es lässt sich nicht drehen oder zoomen.
 
-## Einrichten in drei Schritten
+## Einrichten
 
-Die **[Einrichtungsseite](https://bastiglaser.github.io/tessera-floor-plan/)** erledigt die Arbeit im Browser, auch am Handy. Sie zeichnet dir das 3D-Bild, du brauchst also kein eigenes.
+Alles geht mit Maus oder Finger: keine Datei bearbeiten, kein YAML. Zwei Teile gehören zusammen: Die Integration in Home Assistant hält Räume und
+Bild, das Plugin in Tessera zeigt sie.
 
-1. **Räume holen.** Die Abfrage von der Seite in den Vorlagen-Editor von Home Assistant kopieren und die Antwort zurück. Deine Bereiche kommen mit
-   Lampen, Thermostaten, Sensoren und Steckdosen.
-2. **Räume zurechtschieben.** An ihren Platz ziehen. Antippen, um auszuwählen, was ein Raum zeigt.
-3. **Herunterladen.** Du bekommst Bild und Sensor, und die Seite sagt, wohin die beiden Dateien gehören.
+1. **Integration laden.** Du brauchst [HACS](https://hacs.xyz). [Dieses Repository in HACS öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=bastiglaser&repository=tessera-floor-plan&category=integration), **Herunterladen** wählen und Home
+   Assistant neu starten, wenn es darum bittet. (Von Hand: HACS > drei Punkte > **Benutzerdefinierte Repositories**, Adresse dieses Repositorys, Typ
+   Integration.)
+2. **Hinzufügen.** [Tessera Floor Plan hinzufügen](https://my.home-assistant.io/redirect/config_flow_start/?domain=tessera_floor_plan) oder Einstellungen > Geräte & Dienste > Integration hinzufügen. Dem Grundriss einen Namen geben.
+3. **Räume.** In der Seitenleiste **Grundriss** öffnen (sichtbar für Administratoren). Deine Bereiche sind mit Lampen, Thermostaten, Sensoren und
+   Steckdosen schon da. An ihren Platz ziehen, antippen, um auszuwählen, was ein Raum zeigt, und **Speichern**. Das 3D-Bild zeichnet die Seite, oder
+   du nimmst ein eigenes.
+4. **Kachel.** In Tessera unter **Plugins** „Grundriss“ zum Display hinzufügen; es baut einmal neu. Dann im **Layout** **Grundriss** auf eine eigene
+   Seite legen, als Größe die ganze Seite einstellen und den Sensor wählen, den die Einrichtungsseite nennt, etwa `sensor.grundriss`.
 
-Danach in Tessera das Plugin hinzufügen, **Grundriss** auf eine eigene Seite legen und `sensor.tessera_floor_plan` wählen. Was du auf der Seite
-einträgst, verlässt deinen Browser nicht. Die Seite liegt auch in diesem Repository: herunterladen und `docs/index.html` öffnen.
+Spätere Änderungen machst du auf derselben Seite: Speichern genügt, das Display folgt ohne neuen Bau. Für eine weitere Etage fügst du die Integration
+noch einmal hinzu. Pläne und Bilder sind in den Backups von Home Assistant enthalten. Nötig ist Home Assistant 2026.2 oder neuer.
+
+## Einrichten von Hand
+
+Nur für alle, die lieber YAML schreiben oder kein HACS haben. Die [Einrichtungsseite im Web](https://bastiglaser.github.io/tessera-floor-plan/) schreibt
+die Datei und zeichnet das Bild im Browser; die Schritte hier machen alles von Hand.
 
 ## Einrichten von Hand
 
@@ -44,7 +55,8 @@ neu starten). Etwa 1000 x 700 reicht. Nimm ein Bild mit eingeschalteten Lampen, 
 **3. Makro.** [`examples/tessera_floor_plan.jinja`](examples/tessera_floor_plan.jinja) nach `/config/custom_templates/` kopieren. Danach die Aktion
 `homeassistant.reload_custom_templates` ausführen oder Home Assistant neu starten.
 
-**4. Sensor.** [`examples/floor_plan.yaml`](examples/floor_plan.yaml) in die `configuration.yaml` übernehmen, eigene Räume eintragen (siehe unten),
+**4. Sensor.** Tessera kann `/local/` nicht direkt lesen, darum macht das Beispiel aus deiner Datei eine Bild-Entität, die der Sensor nennt.
+[`examples/floor_plan.yaml`](examples/floor_plan.yaml) in die `configuration.yaml` übernehmen, eigene Räume eintragen (siehe unten),
 Konfiguration prüfen, neu starten. Danach gibt es `sensor.tessera_floor_plan`.
 
 **5. Kachel.** In Tesseras **Layout** aus der Gruppe Plugins **Grundriss** auf eine eigene Seite legen, den Sensor wählen und als Größe die ganze
@@ -68,7 +80,7 @@ Ein Raum ist ein Block in `rooms`. Nur `name` und `at` sind nötig; was ein Raum
 | `air` | Sagt, ob Lüften hilft: `on` oder ein Text, in dem `air_when` vorkommt | `'sensor.lueftungsempfehlung'` |
 | `air_when` | Das Wort im Text, das Ja bedeutet. Groß und klein zählen | `'Lüften'` |
 | `lights` | Name und Entität jeder Lampe: `light`, `switch`, `input_boolean` oder `fan` | `{'Decke': 'light.kueche'}` |
-| `more` | Weitere Teile eines Raums, der kein Rechteck ist, jeweils wie `at` | `[[40, 30, 10, 25]]` |
+| `more` | Weitere Teile eines Raums, der kein Rechteck ist, jeweils wie `at`, ohne Überlappung | `[[40, 30, 10, 25]]` |
 | `plate_at` | Mitte des Schilds, wenn es nicht in der Raummitte stehen soll | `[35, 58]` |
 | `plate` | `'name'`: Name neben der Temperatur. `'none'`: kein Schild | `'name'` |
 | `sockets` | Dasselbe für alles, was keine Lampe ist. Zählt nicht für den dunklen Raum | `{'Kaffeemaschine': 'switch.kaffee'}` |
@@ -106,10 +118,10 @@ Bis zu sechs, je ein Block in `values`: `label` und `value` (je bis 16 Zeichen),
 - **Grenzen.** 12 Räume, 32 Lampen und Steckdosen, 24 Tasten je Raumkarte, 6 Werte. Eine Kachel bekommt rund 2,6 KB, lange Entitätsnamen füllen sie
   schneller; was nicht passt, fehlt am Ende der Liste. Eine Entität darf bis zu 47 Zeichen lang sein.
 - **Licht je Lampe.** Das Plugin zeigt das Bild, das der Sensor nennt. Home Assistant darf es also selbst zeichnen: Ein Template-Sensor mit den Lampen
-  als Auslöser startet einen `shell_command`, der das Bild schreibt, und hängt den Zustand der Lampen an die Adresse (`?v=...`). Den Schatten dann auf 0.
-- **Anderes Bild bei Nacht.** `picture` im Sensor darf eine Vorlage sein:
-  `picture: "{{ '/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else '/local/floorplan.png' }}"`.
-- **Geändertes Bild mit gleichem Namen** erscheint manchmal erst später. Hänge `?v=2` an die Adresse oder nimm einen neuen Namen.
+  als Auslöser startet einen `shell_command`, der das Bild schreibt, und hängt den Zustand der Lampen an die `url` des Bildes (`?v=...`). Den Schatten dann auf 0.
+- **Anderes Bild bei Nacht.** die `url` des Bildes darf eine Vorlage sein:
+  `url: "{{ 'http://127.0.0.1:8123/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else 'http://127.0.0.1:8123/local/floorplan.png' }}"`.
+- **Geändertes Bild mit gleichem Namen** erscheint manchmal erst später. Hänge `?v=2` an die `url` des Bildes oder nimm einen neuen Namen.
 - **Mehrere Etagen.** Ein zweiter Sensor mit eigenem Bild und eine zweite Kachel, bis zu vier je Display.
 - **Datenbank.** Das Beispiel nimmt den Sensor aus dem Recorder. Hast du schon einen Block `recorder:`, ergänze ihn dort unter `exclude`.
 
@@ -119,7 +131,7 @@ Bis zu sechs, je ein Block in `values`: `label` und `value` (je bis 16 Zeichen),
 |---|---|
 | „Wähle den Sensor des Grundrisses“ | Sensor in den Einstellungen der Kachel wählen |
 | „Der Sensor hat noch keine Räume“ | `sensor.tessera_floor_plan` unter Entwicklerwerkzeuge > Zustände ansehen: `plan` muss eine Liste sein. Fehler zu `tessera_floor_plan.jinja`: Schritt 3 |
-| Grauer Block statt Bild | `http://<dein Home Assistant>:8123/local/floorplan.png` im Browser öffnen. Kommt nichts: Schritt 2 |
+| Grauer Block statt Bild | `http://<dein Home Assistant>:8123/local/floorplan.png` im Browser öffnen. Kommt nichts: Schritt 2. Sonst muss `picture` im Sensor mit `/api/image_proxy/` beginnen, nicht mit `/local/`; bei HTTPS siehe Kommentar im Beispiel |
 | Ein Raum öffnet neben seiner Stelle | Erst die Form des Bildes einstellen, dann die Räume neu am Raster ablesen |
 | Eine Lampe schaltet nicht | Entität falsch geschrieben oder nicht erreichbar: Die Taste ist grau |
 
@@ -130,5 +142,6 @@ Für alle Displays mit PSRAM; das CYD hat zu wenig Speicher. Geprüft auf Tesser
 
 ## Datenschutz
 
-Alles bleibt zwischen Home Assistant und deinem Display, ohne Dienst im Internet. Dateien in `/config/www/` kann jeder ohne Anmeldung öffnen, der dein
+Alles bleibt zwischen Home Assistant und deinem Display, ohne Dienst im Internet. Das Bild der Integration gibt nur Home
+Assistant selbst heraus. Bei der Einrichtung von Hand gilt: Dateien in `/config/www/` kann jeder ohne Anmeldung öffnen, der dein
 Home Assistant erreicht und den Namen kennt. Zeig im Bild also nur, was auch ein Gast sehen darf.

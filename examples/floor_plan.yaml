@@ -1,13 +1,19 @@
 # The sensor the plugin "Floor plan" shows. Put this in configuration.yaml (with an existing `template:` key, add the
 # `- sensor:` part under it) and change the rooms to yours. README.md explains every line.
 template:
+  # The picture as an image entity. Home Assistant fetches the file from itself; Tessera cannot read /local/ directly.
+  # With HTTPS on Home Assistant write https:// and add `verify_ssl: false`.
+  - image:
+      - name: Tessera floor plan picture
+        unique_id: tessera_floor_plan_picture
+        url: http://127.0.0.1:8123/local/floorplan.png
   - sensor:
       - name: Tessera floor plan
         unique_id: tessera_floor_plan
         icon: mdi:floor-plan
         state: "ok"
-        # The picture: a file in /config/www/. It may be a template, such as another picture at night.
-        picture: /local/floorplan.png
+        # The image entity above. `v` changes with the picture, so the screen asks for it anew.
+        picture: "{{ state_attr('image.tessera_floor_plan_picture', 'entity_picture') }}&v={{ states('image.tessera_floor_plan_picture') | as_timestamp(0) | int }}"
         attributes:
           plan: >
             {% from 'tessera_floor_plan.jinja' import plan %}

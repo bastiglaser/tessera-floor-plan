@@ -1,23 +1,26 @@
 // The set-up page of the floor plan: rooms from Home Assistant, a picture drawn from them, and the sensor ready to use.
-// Everything happens in this browser; nothing is sent anywhere.
+// It runs in two places. In Home Assistant (custom_components/tessera_floor_plan, panel.js) it asks for the rooms itself and
+// saves there. On the web it only works in this browser, sends nothing anywhere, and ends in two files to download.
 'use strict';
-// The same macro as examples/tessera_floor_plan.jinja (test/macro.sh holds them together).
+const HOME = (window.frameElement && window.frameElement.home) || null;   // what panel.js offers; null on the web
+// The same macro as examples/tessera_floor_plan.jinja (test/macro.py holds them together).
 const MACRO = "{%- macro _clean(text, length) -%}\n{{ (text | string | replace('|', '/') | replace('\\n', ' '))[:length] }}\n{%- endmacro -%}\n\n{%- macro plan(rooms, values=[], foot=[], people=[]) -%}\n{%- set ns = namespace(out=[]) -%}\n{%- for v in values[:6] -%}\n  {%- set ns.out = ns.out + ['V|' ~ v.icon | default('home') ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.label, 16) ~ '|' ~ _clean(v.value, 16)] -%}\n{%- endfor -%}\n{%- for v in foot[:4] -%}\n  {%- set ns.out = ns.out + ['B|' ~ v.icon | default('home') ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.value, 16)] -%}\n{%- endfor -%}\n{%- for p in people[:4] -%}\n  {%- set ns.out = ns.out + ['Z|' ~ (1 if is_state(p.entity, 'home') else 0) ~ '|' ~ _clean(p.letter, 1)] -%}\n{%- endfor -%}\n{%- for r in rooms[:12] -%}\n  {%- set at = r.at -%}\n  {%- set ns.out = ns.out + ['R|' ~ at[0] ~ '|' ~ at[1] ~ '|' ~ at[2] ~ '|' ~ at[3] ~ '|' ~ _clean(r.name, 24)] -%}\n  {%- for more in r.more | default([]) -%}\n    {%- set ns.out = ns.out + ['+|' ~ more[0] ~ '|' ~ more[1] ~ '|' ~ more[2] ~ '|' ~ more[3]] -%}\n  {%- endfor -%}\n  {%- if r.plate_at is defined -%}\n    {%- set ns.out = ns.out + ['M|' ~ r.plate_at[0] ~ '|' ~ r.plate_at[1]] -%}\n  {%- endif -%}\n  {%- if r.plate is defined -%}\n    {%- set ns.out = ns.out + ['N|' ~ (1 if r.plate == 'name' else 0)] -%}\n  {%- endif -%}\n  {%- set degrees = states(r.temperature) if r.temperature is defined else\n                    (state_attr(r.climate, 'current_temperature') if r.climate is defined else none) -%}\n  {%- if degrees | float(none) is not none -%}\n    {%- set ns.out = ns.out + ['T|' ~ degrees | float | round(1)] -%}\n  {%- endif -%}\n  {%- if r.window is defined -%}\n    {%- set windows = [r.window] if r.window is string else r.window -%}\n    {%- set ns.out = ns.out + ['W|' ~ (1 if windows | select('is_state', ['on', 'open']) | list else 0)] -%}\n  {%- endif -%}\n  {%- if r.air is defined -%}\n    {%- set air = states(r.air) -%}\n    {%- set ns.out = ns.out + ['A|' ~ (1 if air == 'on' or (r.air_when is defined and r.air_when in air) else 0)] -%}\n  {%- endif -%}\n  {%- if r.climate is defined -%}\n    {%- set c = r.climate -%}\n    {%- set ns.out = ns.out + ['H|' ~ states(c) ~ '|' ~ state_attr(c, 'temperature') ~ '|' ~ state_attr(c, 'hvac_action') ~ '|'\n                               ~ state_attr(c, 'min_temp') ~ '|' ~ state_attr(c, 'max_temp') ~ '|' ~ state_attr(c, 'target_temp_step'), '@' ~ c] -%}\n  {%- elif r.heater is defined -%}\n    {%- set ns.out = ns.out + ['F|' ~ (1 if is_state(r.heater, 'on') else 0)] -%}\n  {%- endif -%}\n  {%- for kind, list in [('L', r.lights | default({})), ('P', r.sockets | default({}))] -%}\n    {%- for name, id in list.items() -%}\n      {%- set ns.out = ns.out + [kind ~ '|' ~ states(id) ~ '|' ~ _clean(name, 24), '@' ~ id] -%}\n    {%- endfor -%}\n  {%- endfor -%}\n{%- endfor -%}\n{{ ns.out }}\n{%- endmacro -%}";
 // What Home Assistant answers with its areas and what is in them. A switch counts when it is the device itself.
 const ASK = `{%- set ns = namespace(a=[], v=[]) -%}
 {%- for a in areas() -%}
 {%- set e = area_entities(a) | reject('is_hidden_entity') | list -%}
-{%- set n = namespace(l={}, p={}, c=[], t=[], w=[]) -%}
+{%- set n = namespace(l={}, p={}, c=[], t=[], w={}, d={}) -%}
 {%- for s in expand(e) if s.entity_id in e and s.state != 'unavailable' -%}
 {%- set k = s.attributes.device_class | default('') -%}
 {%- if s.domain == 'light' -%}{%- set n.l = dict(n.l, **{s.entity_id: s.name}) -%}
 {%- elif s.domain == 'switch' and s.name in [device_attr(s.entity_id, 'name_by_user'), device_attr(s.entity_id, 'name')] -%}{%- set n.p = dict(n.p, **{s.entity_id: s.name}) -%}
 {%- elif s.domain == 'climate' -%}{%- set n.c = n.c + [s.entity_id] -%}
 {%- elif s.domain == 'sensor' and k == 'temperature' -%}{%- set n.t = n.t + [s.entity_id] -%}
-{%- elif s.domain == 'binary_sensor' and k in ['window', 'door', 'opening'] -%}{%- set n.w = n.w + [s.entity_id] -%}
+{%- elif s.domain == 'binary_sensor' and k == 'window' -%}{%- set n.w = dict(n.w, **{s.entity_id: s.name}) -%}
+{%- elif s.domain == 'binary_sensor' and k in ['door', 'opening', 'garage_door'] -%}{%- set n.d = dict(n.d, **{s.entity_id: s.name}) -%}
 {%- endif -%}
 {%- endfor -%}
-{%- set ns.a = ns.a + [{'name': area_name(a), 'lights': n.l, 'sockets': n.p, 'climate': n.c, 'temperature': n.t, 'window': n.w}] -%}
+{%- set ns.a = ns.a + [{'name': area_name(a), 'lights': n.l, 'sockets': n.p, 'climate': n.c, 'temperature': n.t, 'window': n.w, 'door': n.d}] -%}
 {%- endfor -%}
 {%- for s in states.sensor if s.attributes.device_class | default('') in ['power', 'energy', 'temperature', 'battery'] and s.state not in ['unavailable', 'unknown'] and not is_hidden_entity(s.entity_id) -%}
 {%- set ns.v = ns.v + [[s.entity_id, s.name]] -%}
@@ -26,7 +29,7 @@ const ASK = `{%- set ns = namespace(a=[], v=[]) -%}
 
 const WORDS = {
   en: {
-    title: 'Set up your floor plan', intro: 'For the Tessera plugin Floor plan. Take your rooms from Home Assistant, put them in place, download. The page draws the 3D picture for you.',
+    title: 'Set up your floor plan', intro: 'For the Tessera plugin Floor plan. Take your rooms from Home Assistant, put them in place, download. The page draws the 3D picture for you. Easier, without files: the integration for Home Assistant, see the README on GitHub.',
     s1: '1. Get your rooms', s1p: 'Copy the question, open the template editor in Home Assistant, paste it there and copy the answer on the right back into the field. You can also skip this and add rooms by hand.',
     copy: 'Copy the question', copied: 'Copied', open: 'Open the template editor', paste: 'The answer from Home Assistant', bad: 'That is not the whole answer. Copy everything from the first { to the last }.', got: n => `${n} rooms taken over. Put them in place below.`, none: 'Home Assistant has no areas with lamps, thermostats or sensors. Add rooms by hand below.',
     s2: '2. Put the rooms in place', s2p: 'Drag a room to move it and drag its corner to change its size. Tap it to choose what it has. Lay the rooms against each other: the page draws walls and doors.',
@@ -34,9 +37,14 @@ const WORDS = {
     types: { kitchen: 'Kitchen', bath: 'Bathroom', living: 'Living room', bed: 'Bedroom', child: "Child's room", office: 'Study', hall: 'Hall', empty: 'Empty' },
     s3: '3. Download', s3p: 'Choose up to six values to show above the plan, if you like.', value: 'Value', label: 'Label', icon: 'Icon', make: 'Make the picture and the sensor', noRooms: 'Add a room first.', dlPng: 'Picture', dlYaml: 'Sensor', badId: id => `This is not an entity: ${id}`, no3d: 'This browser cannot draw in 3D. Use your own picture, or another browser.',
     steps: s => ['Save both files. Put <code>floorplan.png</code> in <code>/config/www/</code> and <code>tessera_floor_plan.yaml</code> in <code>/config/packages/</code>. Make the folders if they are not there.', 'Only the first time, add this to <code>configuration.yaml</code> (with a <code>homeassistant:</code> already there, add the second line under it):<pre>homeassistant:\n  packages: !include_dir_named packages</pre>', 'Restart Home Assistant.', `In Tessera, add the plugin, place <b>Floor plan</b> on a page of its own, choose <code>sensor.tessera_floor_plan</code> and set the shape of the picture to <b>${s} %</b>.`],
-    privacy: 'Everything happens in your browser. Nothing you enter leaves this page.' },
+    privacy: 'Everything happens in your browser. Nothing you enter leaves this page.',
+    windows: 'Windows and doors', plate: 'Label on the picture', plates: { '': 'Temperature and icons', name: 'With the name', none: 'No label' }, spot: 'Place the label myself', addPart: 'Add a part (room with a corner)', dropPart: 'Remove the last part', part: 'part', choose: 'Choose …', here: 'In this room', all: 'All',
+    foot: 'Under the plan, up to four', lampsOn: 'Lamps that are on (a tap opens all lamps)', people: 'People, up to four', letter: 'Letter',
+    home: { title: 'Floor plan', intro: 'Your home as a picture for a Tessera screen. Take your rooms over, put them in place, save.', s1: '1. Rooms', s1p: 'Your areas come with their lamps, thermostats, sensors and sockets. Taking them over again starts the plan afresh; nothing counts until you save.', fetch: 'Take my rooms over', failed: 'Home Assistant did not answer. Try again.',
+      s3: '3. Save', make: 'Save', saving: 'Saving …', menu: 'Menu', which: 'Plan', privacy: 'The picture and your rooms stay in your Home Assistant.', noSave: why => `Not saved: ${why}`, big: 'Saved, but the plan is too large for one tile: the screen may leave out the last devices. Untick what you do not need, or split the home into two plans.',
+      steps: (s, sensor) => ['Saved. Home Assistant keeps the picture and the sensor up to date by itself.', `The first time: in Tessera, add the plugin, place <b>Floor plan</b> on a page of its own and choose <code>${sensor}</code>.`, `There, set the shape of the picture to <b>${s} %</b>.`] } },
   de: {
-    title: 'Grundriss einrichten', intro: 'Für das Tessera-Plugin Grundriss. Räume aus Home Assistant übernehmen, zurechtschieben, herunterladen. Das 3D-Bild zeichnet die Seite für dich.',
+    title: 'Grundriss einrichten', intro: 'Für das Tessera-Plugin Grundriss. Räume aus Home Assistant übernehmen, zurechtschieben, herunterladen. Das 3D-Bild zeichnet die Seite für dich. Einfacher, ohne Dateien: die Integration für Home Assistant, siehe README auf GitHub.',
     s1: '1. Räume holen', s1p: 'Abfrage kopieren, den Vorlagen-Editor in Home Assistant öffnen, dort einfügen und die Antwort von rechts hier ins Feld kopieren. Du kannst das auch überspringen und Räume von Hand anlegen.',
     copy: 'Abfrage kopieren', copied: 'Kopiert', open: 'Vorlagen-Editor öffnen', paste: 'Antwort aus Home Assistant', bad: 'Das ist nicht die ganze Antwort. Kopiere alles von der ersten { bis zur letzten }.', got: n => `${n} Räume übernommen. Schieb sie unten zurecht.`, none: 'In Home Assistant hat kein Bereich Lampen, Thermostate oder Sensoren. Lege die Räume unten von Hand an.',
     s2: '2. Räume zurechtschieben', s2p: 'Raum ziehen zum Verschieben, an der Ecke ziehen für die Größe. Antippen, um auszuwählen, was er hat. Leg die Räume aneinander: Wände und Türen zeichnet die Seite.',
@@ -44,7 +52,12 @@ const WORDS = {
     types: { kitchen: 'Küche', bath: 'Bad', living: 'Wohnzimmer', bed: 'Schlafzimmer', child: 'Kinderzimmer', office: 'Arbeitszimmer', hall: 'Flur', empty: 'Leer' },
     s3: '3. Herunterladen', s3p: 'Wenn du magst, wähle bis zu sechs Werte, die über dem Grundriss stehen.', value: 'Wert', label: 'Beschriftung', icon: 'Icon', make: 'Bild und Sensor erstellen', noRooms: 'Lege zuerst einen Raum an.', dlPng: 'Bild', dlYaml: 'Sensor', badId: id => `Das ist keine Entität: ${id}`, no3d: 'Dieser Browser kann nicht in 3D zeichnen. Nimm ein eigenes Bild oder einen anderen Browser.',
     steps: s => ['Beide Dateien speichern. <code>floorplan.png</code> nach <code>/config/www/</code> und <code>tessera_floor_plan.yaml</code> nach <code>/config/packages/</code> legen. Fehlende Ordner anlegen.', 'Nur beim ersten Mal in die <code>configuration.yaml</code> eintragen (gibt es <code>homeassistant:</code> schon, nur die zweite Zeile darunter):<pre>homeassistant:\n  packages: !include_dir_named packages</pre>', 'Home Assistant neu starten.', `In Tessera das Plugin hinzufügen, <b>Grundriss</b> auf eine eigene Seite legen, <code>sensor.tessera_floor_plan</code> wählen und die Form des Bildes auf <b>${s} %</b> stellen.`],
-    privacy: 'Alles passiert in deinem Browser. Was du einträgst, verlässt diese Seite nicht.' } };
+    privacy: 'Alles passiert in deinem Browser. Was du einträgst, verlässt diese Seite nicht.',
+    windows: 'Fenster und Türen', plate: 'Schild im Bild', plates: { '': 'Temperatur und Icons', name: 'Mit Namen', none: 'Kein Schild' }, spot: 'Schild selbst platzieren', addPart: 'Raumteil hinzufügen (Raum mit Ecke)', dropPart: 'Letzten Raumteil entfernen', part: 'Teil', choose: 'Auswählen …', here: 'In diesem Raum', all: 'Alle',
+    foot: 'Unter dem Grundriss, bis zu vier', lampsOn: 'Lampen, die an sind (Tipp öffnet alle Lampen)', people: 'Personen, bis zu vier', icons: { home: 'Haus', power: 'Leistung', energy: 'Energie', grid: 'Stromnetz', temperature: 'Temperatur', waste: 'Müll', plant: 'Pflanze', solar: 'Solar', battery: 'Batterie', lamp: 'Lampe', air: 'Luft', window: 'Fenster', heating: 'Heizung', plug: 'Steckdose' }, letter: 'Buchstabe',
+    home: { title: 'Grundriss', intro: 'Dein Zuhause als Bild für ein Tessera-Display. Räume übernehmen, zurechtschieben, speichern.', s1: '1. Räume', s1p: 'Deine Bereiche kommen mit Lampen, Thermostaten, Sensoren und Steckdosen. Erneutes Übernehmen fängt den Grundriss neu an; gültig wird alles erst beim Speichern.', fetch: 'Meine Räume übernehmen', failed: 'Home Assistant hat nicht geantwortet. Versuch es noch einmal.',
+      s3: '3. Speichern', make: 'Speichern', saving: 'Speichert …', menu: 'Menü', which: 'Grundriss', privacy: 'Bild und Räume bleiben in deinem Home Assistant.', noSave: why => `Nicht gespeichert: ${why}`, big: 'Gespeichert, aber der Grundriss ist zu groß für eine Kachel: Das Display lässt womöglich die letzten Geräte weg. Nimm Haken heraus, die du nicht brauchst, oder teile die Wohnung auf zwei Grundrisse auf.',
+      steps: (s, sensor) => ['Gespeichert. Home Assistant hält Bild und Sensor von selbst aktuell.', `Beim ersten Mal: in Tessera das Plugin hinzufügen, <b>Grundriss</b> auf eine eigene Seite legen und <code>${sensor}</code> wählen.`, `Dort die Form des Bildes auf <b>${s} %</b> stellen.`] } } };
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -52,11 +65,14 @@ const ENTITY = /^[a-z_]+\.[a-z0-9_]+$/;
 const CAREFUL = /k(ü|ue)hl|gefrier|fridge|freezer|router|nas\b|server|wasch|wash|trockner|dryer|sp(ü|ue)l|dish|heiz|heat|pump|switch\b|aqua/i;
 const ICONS = ['home', 'power', 'energy', 'grid', 'temperature', 'waste', 'plant', 'solar', 'battery', 'lamp', 'air', 'window', 'heating', 'plug'];
 const KIND = [[/k(ü|ue)che|kitchen/i, 'kitchen'], [/bad|bath|wc|toil|dusch/i, 'bath'], [/schlaf|bedroom/i, 'bed'], [/kind|child|kid|nursery/i, 'child'], [/b(ü|ue)ro|arbeit|office|study/i, 'office'], [/flur|diele|hall|corridor|windfang|eingang|entr/i, 'hall'], [/wohn|ess|living|dining/i, 'living']];
+const LAMPS = 'lamps';   // in place of an entity under the plan: how many lamps are on
+const BUDGET = 2400;   // bytes of a plan Tessera surely hands a tile whole
 const SHAPE = 70;   // the drawn picture: 1000 x 700
 
 let lang = (navigator.language || 'en').startsWith('de') ? 'de' : 'en';
-let rooms = [], picked = -1, known = { values: [] }, chosen = [], photo = null;
-const t = () => WORDS[lang];
+let rooms = [], picked = -1, known = { values: [] }, chosen = [], foot = [], people = [], photo = null;
+const t = () => HOME ? { ...WORDS[lang], ...WORDS[lang].home } : WORDS[lang];
+const room = more => ({ name: '', area: '', type: 'empty', lights: [], sockets: [], windows: [], climates: [], temperatures: [], climate: '', temperature: '', air: '', airWhen: '', parts: [], plate: '', spot: null, ...more });
 
 function words() {
   document.documentElement.lang = lang;
@@ -67,19 +83,18 @@ function words() {
 }
 
 // ---- 1: the rooms of Home Assistant ----
+const entries = (o, on) => Object.entries(o || {}).map(([id, name]) => ({ id, name: String(name), on }));
 function take(text) {
   let data;
   try { data = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { return t().bad; }
   if (!data || !data.floor_plan || !Array.isArray(data.areas)) return t().bad;
   known = { values: Array.isArray(data.values) ? data.values : [] };
-  const entries = o => Object.entries(o || {}).map(([id, name]) => ({ id, name: String(name), on: false }));
   rooms = data.areas.map(a => {
-    const lights = entries(a.lights), names = new Set(lights.map(l => l.name));
-    lights.forEach(l => { l.on = true; });
-    return { name: String(a.name), type: (KIND.find(k => k[0].test(a.name)) || [0, 'empty'])[1], lights,
-      sockets: entries(a.sockets).filter(s => !names.has(s.name)), climates: a.climate || [], temperatures: a.temperature || [], windows: a.window || [],
-      climate: (a.climate || [])[0] || '', temperature: a.climate && a.climate.length ? '' : (a.temperature || [])[0] || '', window: (a.window || [])[0] || '', air: '', airWhen: '' };
-  }).filter(r => r.lights.length || r.climate || r.window || r.temperature).slice(0, 12);
+    const lights = entries(a.lights, true), names = new Set(lights.map(l => l.name)), climates = a.climate || [], temperatures = a.temperature || [];
+    return room({ name: String(a.name), area: String(a.name), type: (KIND.find(k => k[0].test(a.name)) || [0, 'empty'])[1], lights,
+      sockets: entries(a.sockets, false).filter(s => !names.has(s.name)), windows: [...entries(a.window, true), ...entries(a.door, false)], climates, temperatures,
+      climate: climates[0] || '', temperature: climates.length ? '' : temperatures[0] || '' });
+  }).filter(r => r.lights.length || r.climate || r.windows.length || r.temperature).slice(0, 12);
   arrange(); picked = -1; draw(); panel(); values();
   return rooms.length ? t().got(rooms.length) : t().none;
 }
@@ -95,56 +110,69 @@ function arrange() {
 const snap = v => Math.round(v / 2.5) * 2.5;
 
 // ---- 2: the plan ----
+const boxes = new Map();   // the box on the stage of each room, part and label
+function seat(o) { Object.assign(boxes.get(o).style, { left: o.x + '%', top: o.y + '%', ...(o.w ? { width: o.w + '%', height: o.h + '%' } : {}) }); }
 function draw() {
   const s = $('stage');
   s.style.aspectRatio = photo ? `${photo.width} / ${photo.height}` : '3 / 2';
   s.style.backgroundImage = photo ? `url(${photo.url})` : '';
   s.classList.toggle('photo', !!photo);
-  s.replaceChildren(...rooms.map((r, i) => {
-    const b = el('button', { type: 'button', className: 'room' + (i === picked ? ' sel' : ''), textContent: r.name });
-    Object.assign(b.style, { left: r.x + '%', top: r.y + '%', width: r.w + '%', height: r.h + '%' });
-    b.append(el('i'));
-    b.onpointerdown = e => grab(e, i, e.target.tagName === 'I');
+  boxes.clear();
+  s.replaceChildren(...rooms.flatMap((r, i) => [r, ...r.parts, ...(r.spot && r.plate !== 'none' && i === picked ? [r.spot] : [])].map(o => {
+    const spot = o === r.spot, b = el('button', { type: 'button', className: spot ? 'spot' : 'room' + (i === picked ? ' sel' : ''), textContent: spot ? '°C' : o === r ? r.name : `${r.name} (${t().part})` });
+    if (spot) b.ariaLabel = t().plate; else b.append(el('i'));
+    boxes.set(o, b); seat(o);
+    b.onpointerdown = e => grab(e, i, o, e.target.tagName === 'I');
     b.onclick = () => { if (picked !== i) { picked = i; draw(); panel(); } };
     b.onkeydown = e => {
       const d = { ArrowLeft: [-2.5, 0], ArrowRight: [2.5, 0], ArrowUp: [0, -2.5], ArrowDown: [0, 2.5] }[e.key];
       if (!d) return;
-      e.preventDefault(); place(r, e.shiftKey ? { w: r.w + d[0], h: r.h + d[1] } : { x: r.x + d[0], y: r.y + d[1] }); draw(); $('stage').children[i].focus();
+      e.preventDefault(); shift(r, o, start(r, o), d[0], d[1], e.shiftKey && !spot); boxes.get(o).focus();
     };
     return b;
-  }));
+  })));
 }
 function place(r, to) {
-  const fix = photo ? v => Math.round(v * 2) / 2 : snap;
+  const fix = photo ? v => Math.round(v * 2) / 2 : snap, w = r.w || 0, h = r.h || 0;
   if (to.w !== undefined) { r.w = Math.min(100 - r.x, Math.max(7.5, fix(to.w))); r.h = Math.min(100 - r.y, Math.max(7.5, fix(to.h))); }
-  else { r.x = Math.min(100 - r.w, Math.max(0, fix(to.x))); r.y = Math.min(100 - r.h, Math.max(0, fix(to.y))); }
+  else { r.x = Math.min(100 - w, Math.max(0, fix(to.x))); r.y = Math.min(100 - h, Math.max(0, fix(to.y))); }
 }
-function grab(e, i, corner) {
+// A room takes its parts and its label along; a part and a label move alone.
+const start = (r, o) => (o === r ? [r, ...r.parts, ...(r.spot ? [r.spot] : [])] : [o]).map(p => [p, { ...p }]);
+function shift(r, o, from, dx, dy, corner) {
+  if (corner) { const f = from[0][1]; place(o, { w: f.w + dx, h: f.h + dy }); }
+  else from.forEach(([p, f]) => place(p, { x: f.x + dx, y: f.y + dy }));
+  from.forEach(([p]) => { if (boxes.has(p)) seat(p); });
+}
+function grab(e, i, o, corner) {
   e.preventDefault();
-  const box = $('stage').getBoundingClientRect(), r = rooms[i], from = { ...r }, sx = e.clientX, sy = e.clientY;
+  const box = $('stage').getBoundingClientRect(), r = rooms[i], from = start(r, o), sx = e.clientX, sy = e.clientY;
   if (picked !== i) { picked = i; panel(); }
   draw();
-  const move = m => {
-    const dx = (m.clientX - sx) / box.width * 100, dy = (m.clientY - sy) / box.height * 100;
-    place(r, corner ? { w: from.w + dx, h: from.h + dy } : { x: from.x + dx, y: from.y + dy });
-    const b = $('stage').children[i];
-    Object.assign(b.style, { left: r.x + '%', top: r.y + '%', width: r.w + '%', height: r.h + '%' });
-  };
+  const move = m => shift(r, o, from, (m.clientX - sx) / box.width * 100, (m.clientY - sy) / box.height * 100, corner);
   const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
 function field(label, input) { const id = 'f' + Math.random().toString(36).slice(2); input.id = id; return [el('label', { htmlFor: id, textContent: label }), input]; }
-function choose(list, value, set) {
-  const s = el('select'); const all = value && !list.includes(value) ? [value, ...list] : list;
-  s.append(el('option', { value: '', textContent: t().nothing }), ...all.map(v => el('option', { value: v, textContent: v })));
+// What each field takes, of everything Home Assistant has.
+const only = (...domains) => e => domains.includes(e.domain);
+const TAKES = { climate: only('climate'), lamp: only('light', 'switch', 'input_boolean', 'fan'), person: only('person', 'device_tracker'), value: only('sensor', 'input_number', 'number', 'counter', 'input_text', 'input_select'),
+  temperature: e => e.domain === 'sensor' && e.kind === 'temperature', window: e => e.domain === 'binary_sensor' && ['', 'window', 'door', 'opening', 'garage_door'].includes(e.kind),
+  air: e => e.domain === 'binary_sensor' || e.domain === 'input_boolean' || (e.domain === 'sensor' && !e.unit) };
+// In Home Assistant a list of names, those of the room first; on the web one of the ids it named, or a field to type in.
+function entity(takes, list, value, set, hint, empty = t().nothing) {
+  const s = el('select');
+  if (HOME) {
+    const all = HOME.entities().filter(TAKES[takes]), near = all.filter(e => list.includes(e.id)), option = e => el('option', { value: e.id, textContent: e.label });
+    s.append(el('option', { value: '', textContent: empty }));
+    if (near.length) s.append(Object.assign(el('optgroup', {}, ...near.map(option)), { label: t().here }));
+    s.append(Object.assign(el('optgroup', {}, ...all.filter(e => !near.includes(e)).map(option)), { label: t().all }));
+    if (value && !all.some(e => e.id === value)) s.append(el('option', { value, textContent: value }));
+  } else if (list.length) s.append(el('option', { value: '', textContent: empty }), ...(value && !list.includes(value) ? [value, ...list] : list).map(v => el('option', { value: v, textContent: v })));
+  else { const i = el('input', { value, placeholder: hint, autocapitalize: 'off', spellcheck: false }); i.onchange = () => set(i.value.trim()); return i; }
   s.value = value; s.onchange = () => set(s.value); return s;
 }
-// A list to choose from when Home Assistant named some, a field to type in otherwise.
-function entity(list, value, set, hint) {
-  if (list && list.length) return choose(list, value, set);
-  const i = el('input', { value, placeholder: hint, autocapitalize: 'off', spellcheck: false }); i.oninput = () => set(i.value.trim()); return i;
-}
-function ticks(title, list, domain) {
+function ticks(title, list, domain, takes) {
   const out = [el('label', { textContent: title })];
   list.forEach(d => {
     const c = el('input', { type: 'checkbox', checked: d.on }); c.onchange = () => { d.on = c.checked; };
@@ -152,44 +180,58 @@ function ticks(title, list, domain) {
     if (domain === 'switch' && CAREFUL.test(d.name)) line.append(el('small', { textContent: t().careful }));
     out.push(line);
   });
-  const id = el('input', { placeholder: domain + '.…', ariaLabel: t().more, autocapitalize: 'off', spellcheck: false }), add = el('button', { type: 'button', textContent: t().addOne });
-  add.onclick = () => { const v = id.value.trim(); if (!ENTITY.test(v)) { id.focus(); return; } list.push({ id: v, name: v.split('.')[1].replace(/_/g, ' '), on: true }); panel(); };
-  const row = el('div', { className: 'row' }, id, add); row.style.flexWrap = 'nowrap'; out.push(row);
+  const add = v => { if (!ENTITY.test(v)) return false; const old = list.find(d => d.id === v), e = HOME && HOME.entities().find(x => x.id === v);
+    if (old) old.on = true; else list.push({ id: v, name: e ? e.name : v.split('.')[1].replace(/_/g, ' '), on: true }); panel(); return true; };
+  if (HOME) { const more = entity(takes, [], '', add, '', t().more + ' …'); more.ariaLabel = `${title}: ${t().more}`; out.push(el('div', { className: 'row' }, more)); return out; }
+  const id = el('input', { placeholder: domain + '.…', ariaLabel: t().more, autocapitalize: 'off', spellcheck: false }), key = el('button', { type: 'button', textContent: t().addOne });
+  key.onclick = () => { if (!add(id.value.trim())) id.focus(); };
+  const row = el('div', { className: 'row' }, id, key); row.style.flexWrap = 'nowrap'; out.push(row);
   return out;
 }
+function pickWord(words, value, set) { const s = el('select'); Object.entries(words).forEach(([v, w]) => s.append(el('option', { value: v, textContent: w }))); s.value = value; s.onchange = () => set(s.value); return s; }
 function panel() {
   const p = $('panel'), r = rooms[picked];
   if (!r) { p.replaceChildren(el('p', { textContent: t().pick })); return; }
+  const key = (text, act) => { const b = el('button', { type: 'button', textContent: text }); b.onclick = () => { act(); draw(); panel(); }; return b; };
   const name = el('input', { value: r.name, maxLength: 24 });
-  name.oninput = () => { r.name = name.value; const b = $('stage').children[picked]; if (b) b.firstChild.textContent = r.name || ' '; };
-  const type = el('select'); Object.entries(t().types).forEach(([v, w]) => type.append(el('option', { value: v, textContent: w })));
-  type.value = r.type; type.onchange = () => { r.type = type.value; };
-  const gone = el('button', { type: 'button', textContent: t().remove }); gone.onclick = () => { rooms.splice(picked, 1); picked = -1; draw(); panel(); };
-  const air = el('input', { value: r.air, placeholder: 'binary_sensor.…', autocapitalize: 'off', spellcheck: false }); air.oninput = () => { r.air = air.value.trim(); };
+  name.oninput = () => { r.name = name.value; const b = boxes.get(r); if (b) b.firstChild.textContent = r.name || ' '; };
   const when = el('input', { value: r.airWhen }); when.oninput = () => { r.airWhen = when.value.trim(); };
-  p.replaceChildren(...field(t().name, name), ...(photo ? [] : field(t().type, type)), ...ticks(t().lights, r.lights, 'light'),
-    ...field(t().climate, entity(r.climates, r.climate, v => { r.climate = v; }, 'climate.…')), ...field(t().temperature, entity(r.temperatures, r.temperature, v => { r.temperature = v; }, 'sensor.…')),
-    ...field(t().window, entity(r.windows, r.window, v => { r.window = v; }, 'binary_sensor.…')), ...ticks(t().sockets, r.sockets, 'switch'),
-    ...field(t().air, air), ...field(t().airWhen, when), el('div', { className: 'row' }, gone));
+  const spot = el('input', { type: 'checkbox', checked: !!r.spot }); spot.onchange = () => { r.spot = spot.checked ? { x: snap(r.x + r.w / 2), y: snap(r.y + r.h / 2) } : null; draw(); };
+  const parts = el('div', { className: 'row' }, key(t().addPart, () => r.parts.push({ x: Math.min(90, r.x + r.w), y: Math.min(90, r.y), w: 10, h: 10 })));
+  if (r.parts.length) parts.append(key(t().dropPart, () => r.parts.pop()));
+  p.replaceChildren(...field(t().name, name), ...(photo ? [] : field(t().type, pickWord(t().types, r.type, v => { r.type = v; }))), ...ticks(t().lights, r.lights, 'light', 'lamp'),
+    ...field(t().climate, entity('climate', r.climates, r.climate, v => { r.climate = v; }, 'climate.…')), ...field(t().temperature, entity('temperature', r.temperatures, r.temperature, v => { r.temperature = v; }, 'sensor.…')),
+    ...ticks(t().windows, r.windows, 'binary_sensor', 'window'), ...ticks(t().sockets, r.sockets, 'switch', 'lamp'),
+    ...field(t().air, entity('air', [], r.air, v => { r.air = v; }, 'binary_sensor.…')), ...field(t().airWhen, when),
+    ...field(t().plate, pickWord(t().plates, r.plate, v => { r.plate = v; draw(); })), el('label', { className: 'tick' }, spot, el('span', { textContent: t().spot })),
+    parts, el('div', { className: 'row' }, key(t().remove, () => { rooms.splice(picked, 1); picked = -1; })));
 }
-// The values above the plan: a row for each, and an empty one to start the next.
+// The values above the plan and under it, and the people: a row for each, and an empty one to start the next.
 function values() {
   const list = el('datalist', { id: 'sensors' }); known.values.forEach(([id, name]) => list.append(el('option', { value: id, label: name })));
-  const rows = (chosen.length < 6 ? [...chosen, { id: '', label: '', icon: 'home' }] : chosen).map((v, i) => {
-    const id = el('input', { value: v.id, placeholder: 'sensor.…', ariaLabel: t().value, autocapitalize: 'off', spellcheck: false }); id.setAttribute('list', 'sensors');
-    const label = el('input', { value: v.label, placeholder: t().label, ariaLabel: t().label, maxLength: 16 });
-    const icon = el('select', { ariaLabel: t().icon }); ICONS.forEach(n => icon.append(el('option', { textContent: n }))); icon.value = v.icon;
-    id.onchange = () => {
-      v.id = id.value.trim(); const found = known.values.find(k => k[0] === v.id);
-      if (found && !v.label) v.label = String(found[1]).slice(0, 16);
-      if (v.id && !chosen.includes(v)) chosen.push(v);
-      if (!v.id) chosen = chosen.filter(c => c !== v);
+  const nameOf = id => { const e = HOME && HOME.entities().find(x => x.id === id), k = known.values.find(v => v[0] === id); return e ? e.name : k ? String(k[1]) : ''; };
+  const rows = (all, most, takes, fresh, rest, home = all) => (all.length < most ? [...all, fresh] : all).map(v => {
+    const set = id => {
+      v.id = id; if (id && !home.includes(v)) home.push(v); if (!id && home.includes(v)) home.splice(home.indexOf(v), 1);
+      if (id && v.label === '') v.label = nameOf(id).slice(0, 16);
+      const kind = ((HOME && id && HOME.entities().find(x => x.id === id)) || {}).kind; if (v.icon === 'home' && ICONS.includes(kind)) v.icon = kind;
+      if (id && v.letter === '') v.letter = (nameOf(id) || id.split('.')[1] || '').slice(0, 1).toUpperCase();
       values();
     };
-    label.oninput = () => { v.label = label.value; }; icon.onchange = () => { v.icon = icon.value; };
-    const row = el('div', { className: 'row' }, id, label, icon); row.style.display = 'grid'; row.style.gridTemplateColumns = 'minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr)'; return row;
+    const id = entity(takes, [], v.id, set, takes === 'person' ? 'person.…' : 'sensor.…', t().choose); id.ariaLabel = t().value;
+    if (!HOME && takes === 'value') id.setAttribute('list', 'sensors');
+    const cells = [id, ...rest(v)];
+    const row = el('div', { className: 'row' }, ...cells); row.style.display = 'grid'; row.style.gridTemplateColumns = ['minmax(0,2fr)', 'minmax(0,1fr)', 'minmax(0,1fr)'].slice(0, cells.length).join(' '); return row;
   });
-  $('values').replaceChildren(list, ...rows);
+  const text = (v, k, most) => { const i = el('input', { value: v[k], placeholder: t()[k], ariaLabel: t()[k], maxLength: most }); i.oninput = () => { v[k] = i.value; }; return i; };
+  const icon = v => { const s = el('select', { ariaLabel: t().icon }); ICONS.forEach(n => s.append(el('option', { value: n, textContent: (t().icons || {})[n] || n }))); s.value = v.icon; s.onchange = () => { v.icon = s.value; }; return s; };
+  const lamps = el('input', { type: 'checkbox', checked: foot.some(v => v.id === LAMPS) });
+  lamps.disabled = !lamps.checked && foot.length >= 4;
+  lamps.onchange = () => { foot = foot.filter(v => v.id !== LAMPS); if (lamps.checked) foot.unshift({ id: LAMPS, icon: 'lamp' }); values(); };
+  const others = foot.filter(v => v.id !== LAMPS);
+  $('values').replaceChildren(list, ...rows(chosen, 6, 'value', { id: '', label: '', icon: 'home' }, v => [text(v, 'label', 16), icon(v)]),
+    el('h3', { textContent: t().foot }), el('label', { className: 'tick' }, lamps, el('span', { textContent: t().lampsOn })), ...rows(others, 4 - (foot.length - others.length), 'value', { id: '', icon: 'home' }, v => [icon(v)], foot),
+    el('h3', { textContent: t().people }), ...rows(people, 4, 'person', { id: '', letter: '' }, v => [text(v, 'letter', 1)]));
 }
 
 // ---- 3: the picture ----
@@ -200,36 +242,38 @@ function picture() {
   r.setPixelRatio(1); r.setSize(W, H); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping;
   const paint = c => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), roughness: 0.85 });
   const box = (x, z, w, l, h, c, y = 0) => { const m = new T.Mesh(new T.BoxGeometry(w, h, l), paint(c)); m.position.set(x + w / 2, y + h / 2, z + l / 2); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
-  const R = rooms.map(o => ({ type: o.type, x0: o.x * 0.12, z0: o.y * 0.08, x1: (o.x + o.w) * 0.12, z1: (o.y + o.h) * 0.08 }));
+  // Every room with its parts; only the room itself is furnished.
+  const R = rooms.flatMap((r, i) => [r, ...r.parts].map(o => ({ room: i, type: r.type, bare: o !== r, x0: o.x * 0.12, z0: o.y * 0.08, x1: (o.x + o.w) * 0.12, z1: (o.y + o.h) * 0.08 })));
   const x0 = Math.min(...R.map(o => o.x0)), x1 = Math.max(...R.map(o => o.x1)), z0 = Math.min(...R.map(o => o.z0)), z1 = Math.max(...R.map(o => o.z1)), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   scene.add(new T.HemisphereLight(0xdfe8ff, 0x40382c, 0.45));
   const sun = new T.DirectionalLight(0xfff1dc, 0.75); sun.position.set(cx - 6, 12, cz - 7); sun.target.position.set(cx, 0, cz); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); scene.add(sun, sun.target);
   box(cx - 20, cz - 16, 40, 32, 0.1, 0x4d6b45, -0.22);
   const FLOOR = { kitchen: 0xb9c2c9, bath: 0x9fb7bd, living: 0xb88a5a, bed: 0x8d99ab, child: 0x9aa79a, office: 0xc2a98b, hall: 0xa9835a, empty: 0xb3ada2 };
-  R.forEach(o => { box(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0, 0.12, 0x6b6f76, -0.12); box(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0, 0.02, FLOOR[o.type]); furnish(o, box); });
+  R.forEach(o => { box(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0, 0.12, 0x6b6f76, -0.12); box(o.x0, o.z0, o.x1 - o.x0, o.z1 - o.z0, 0.02, FLOOR[o.type]); if (!o.bare) furnish(o, box); });
   // Doors stand where two rooms share a wall; with halls in the home only to a hall, and for a room without one to any neighbour.
-  const near = (a, b) => Math.abs(a - b) < 0.05, shared = [];
+  // Between two parts of one room the wall is open all along.
+  const near = (a, b) => Math.abs(a - b) < 0.05, shared = [], open = [];
   R.forEach((a, i) => R.forEach((b, j) => {
     if (j <= i) return;
-    const zs = [Math.max(a.z0, b.z0), Math.min(a.z1, b.z1)], xs = [Math.max(a.x0, b.x0), Math.min(a.x1, b.x1)];
-    for (const x of [a.x0, a.x1]) if ((near(x, b.x0) || near(x, b.x1)) && zs[1] - zs[0] > 1.1) shared.push({ i, j, x, at: (zs[0] + zs[1]) / 2 });
-    for (const z of [a.z0, a.z1]) if ((near(z, b.z0) || near(z, b.z1)) && xs[1] - xs[0] > 1.1) shared.push({ i, j, z, at: (xs[0] + xs[1]) / 2 });
+    const same = a.room === b.room, least = same ? 0.05 : 1.1, add = (side, [lo, hi]) => {
+      if (hi - lo <= least) return;
+      if (same) open.push({ ...side, lo: lo - 0.06, hi: hi + 0.06 }); else shared.push({ ...side, a: a.room, b: b.room, lo: (lo + hi) / 2 - 0.42, hi: (lo + hi) / 2 + 0.42 });
+    };
+    for (const x of [a.x0, a.x1]) if (near(x, b.x0) || near(x, b.x1)) add({ x }, [Math.max(a.z0, b.z0), Math.min(a.z1, b.z1)]);
+    for (const z of [a.z0, a.z1]) if (near(z, b.z0) || near(z, b.z1)) add({ z }, [Math.max(a.x0, b.x0), Math.min(a.x1, b.x1)]);
   }));
-  const hall = d => R[d.i].type === 'hall' || R[d.j].type === 'hall', reached = new Set(), doors = [];
-  shared.filter(hall).forEach(d => { doors.push(d); reached.add(d.i).add(d.j); });
-  shared.filter(d => !hall(d)).forEach(d => { if (!reached.has(d.i) || !reached.has(d.j)) { doors.push(d); reached.add(d.i).add(d.j); } });
+  const hall = d => rooms[d.a].type === 'hall' || rooms[d.b].type === 'hall', reached = new Set(), door = d => { open.push(d); reached.add(d.a).add(d.b); };
+  shared.filter(hall).forEach(door);
+  shared.filter(d => !hall(d)).forEach(d => { if (!reached.has(d.a) || !reached.has(d.b)) door(d); });
   const wall = (fixed, a, b, upright) => {
-    const cuts = doors.filter(d => near(upright ? d.x : d.z, fixed) && d.at > a && d.at < b).map(d => d.at).sort((p, q) => p - q);
     let from = a - 0.06;
-    for (const c of [...cuts, null]) {
-      const to = c === null ? b + 0.06 : c - 0.42;
-      if (to - from > 0.03) upright ? box(fixed - 0.06, from, 0.12, to - from, 1.2, 0xf0ede7) : box(from, fixed - 0.06, to - from, 0.12, 1.2, 0xf0ede7);
-      if (c !== null) from = c + 0.42;
-    }
+    const piece = to => { if (to - from > 0.03) upright ? box(fixed - 0.06, from, 0.12, to - from, 1.2, 0xf0ede7) : box(from, fixed - 0.06, to - from, 0.12, 1.2, 0xf0ede7); };
+    open.filter(d => near(upright ? d.x : d.z, fixed) && d.lo < b && d.hi > a).sort((p, q) => p.lo - q.lo).forEach(d => { piece(d.lo); from = Math.max(from, d.hi); });
+    piece(b + 0.06);
   };
   R.forEach(o => { wall(o.x0, o.z0, o.z1, true); wall(o.x1, o.z0, o.z1, true); wall(o.z0, o.x0, o.x1, false); wall(o.z1, o.x0, o.x1, false); });
-  R.slice(0, 10).forEach(o => { const l = new T.PointLight(0xffd9a0, 0.5, 5.5, 1.6); l.position.set((o.x0 + o.x1) / 2, 1.9, (o.z0 + o.z1) / 2); scene.add(l); });
+  R.filter(o => !o.bare).slice(0, 10).forEach(o => { const l = new T.PointLight(0xffd9a0, 0.5, 5.5, 1.6); l.position.set((o.x0 + o.x1) / 2, 1.9, (o.z0 + o.z1) / 2); scene.add(l); });
   // The camera steps back until the whole home is in the picture.
   const cam = new T.PerspectiveCamera(32, W / H, 0.1, 120), at = (x, y, z) => new T.Vector3(x, y, z).project(cam);
   for (let d = 5; d < 60; d += 0.25) {
@@ -238,10 +282,12 @@ function picture() {
   }
   r.render(scene, cam);
   // Where each floor is on the picture, in percent: the middle line of its slanted sides.
-  const places = R.map(o => {
-    const px = (x, z) => { const p = at(x, 0, z); return [50 + 50 * p.x, 50 - 50 * p.y]; }, a = px(o.x0, o.z0), b = px(o.x1, o.z0), c = px(o.x1, o.z1), d = px(o.x0, o.z1);
+  const px = (x, z) => { const p = at(x, 0, z); return [50 + 50 * p.x, 50 - 50 * p.y]; };
+  const flat = R.map(o => {
+    const a = px(o.x0, o.z0), b = px(o.x1, o.z0), c = px(o.x1, o.z1), d = px(o.x0, o.z1);
     const left = (a[0] + d[0]) / 2, right = (b[0] + c[0]) / 2; return [left, a[1], right - left, d[1] - a[1]];
   });
+  const places = rooms.map((r, i) => ({ at: flat[R.findIndex(o => o.room === i)], more: flat.filter((_, k) => R[k].room === i && R[k].bare), spot: r.spot && px(r.spot.x * 0.12, r.spot.y * 0.08) }));
   const canvas = el('canvas', { width: W, height: H }); canvas.getContext('2d').drawImage(r.domElement, 0, 0); r.dispose(); r.forceContextLoss && r.forceContextLoss();
   return { canvas, places };
 }
@@ -263,27 +309,47 @@ function furnish(o, box) {
 // ---- the sensor ----
 // A text inside the template: quotes of its own, and no mark that ends the template.
 const q = s => "'" + String(s).replace(/\\/g, '').replace(/'/g, "\\'").replace(/[{}%#\r\n|]/g, ' ').trim() + "'";
+// What the macro takes, as plain data: custom_components/tessera_floor_plan saves it as it is.
+function plan(places) {
+  const round = a => a.map(v => +v.toFixed(1)), tone = { power: 1, solar: 2, battery: 4, lamp: 1 };
+  return {
+    rooms: rooms.map((r, i) => {
+      const o = { name: r.name.trim() || t().room, at: round(places[i].at) }, windows = r.windows.filter(d => d.on).map(d => d.id);
+      if (places[i].more.length) o.more = places[i].more.map(round);
+      if (r.plate) o.plate = r.plate;
+      if (places[i].spot && r.plate !== 'none') o.plate_at = round(places[i].spot);
+      for (const k of ['temperature', 'climate', 'air']) if (r[k]) o[k] = r[k];
+      if (r.air && r.airWhen) o.air_when = r.airWhen;
+      if (windows.length) o.window = windows;
+      for (const k of ['lights', 'sockets']) {
+        const used = {}; r[k].filter(d => d.on).forEach(d => { let n = d.name.slice(0, 24); for (let c = 2; used[n]; ++c) n = `${d.name.slice(0, 21)} ${c}`; used[n] = d.id; });
+        if (Object.keys(used).length) o[k] = used;
+      }
+      return o;
+    }),
+    values: chosen.map(v => ({ icon: v.icon, tone: tone[v.icon] || 0, label: v.label || v.id.split('.')[1], entity: v.id })),
+    foot: foot.map(v => ({ icon: v.icon, tone: tone[v.icon] || 0, entity: v.id })),
+    people: people.map(v => ({ letter: v.letter || '?', entity: v.id })) };
+}
+const literal = v => typeof v === 'string' ? q(v) : Array.isArray(v) ? `[${v.map(literal).join(', ')}]` : typeof v === 'object' ? `{${Object.entries(v).map(([k, w]) => `${q(k)}: ${literal(w)}`).join(', ')}}` : String(v);
 function sensor(places, stamp) {
-  const list = rooms.map((r, i) => {
-    const p = [`'name': ${q(r.name || t().room)}`, `'at': [${places[i].map(v => +v.toFixed(1)).join(', ')}]`];
-    for (const k of ['temperature', 'climate', 'window', 'air']) if (r[k]) p.push(`'${k}': ${q(r[k])}`);
-    if (r.air && r.airWhen) p.push(`'air_when': ${q(r.airWhen)}`);
-    for (const k of ['lights', 'sockets']) {
-      const used = {}; r[k].filter(d => d.on).forEach(d => { let n = d.name.slice(0, 24); while (used[n]) n += ' 2'; used[n] = d.id; });
-      const all = Object.entries(used).map(([n, id]) => `${q(n)}: ${q(id)}`); if (all.length) p.push(`'${k}': {${all.join(', ')}}`);
-    }
-    return '  {' + p.join(', ') + '}';
-  });
-  const top = chosen.map(v => `  {'icon': ${q(v.icon)}, 'tone': ${{ power: 1, solar: 2, battery: 4 }[v.icon] || 0}, 'label': ${q(v.label || v.id.split('.')[1])}, 'value': states(${q(v.id)}, rounded=True, with_unit=True)}`);
-  const body = MACRO + '\n{{ plan(rooms=[\n' + list.join(',\n') + '\n], values=[\n' + top.join(',\n') + '\n]) }}';
+  const p = plan(places), lights = p.rooms.flatMap(r => Object.values(r.lights || {})), lines = a => a.map(v => '  ' + v).join(',\n');
+  const shown = a => lines(a.map(({ entity: id, ...v }) => `${literal(v).slice(0, -1)}, 'value': ${id === LAMPS ? `${literal(lights)} | select('is_state', 'on') | list | count` : `states(${q(id)}, rounded=True, with_unit=True)`}}`));
+  const body = MACRO + `\n{{ plan(rooms=[\n${lines(p.rooms.map(literal))}\n], values=[\n${shown(p.values)}\n], foot=[\n${shown(p.foot)}\n], people=[\n${lines(p.people.map(literal))}\n]) }}`;
   return `# Made by the set-up page of the Tessera plugin Floor plan: https://github.com/bastiglaser/tessera-floor-plan
 template:
+  # The picture as an image entity. Home Assistant fetches the file from itself; Tessera cannot read /local/ directly.
+  # With HTTPS on Home Assistant write https:// and add \`verify_ssl: false\`.
+  - image:
+      - name: Tessera floor plan picture
+        unique_id: tessera_floor_plan_picture
+        url: http://127.0.0.1:8123/local/floorplan.png?v=${stamp}
   - sensor:
       - name: Tessera floor plan
         unique_id: tessera_floor_plan
         icon: mdi:floor-plan
         state: "ok"
-        picture: /local/floorplan.png?v=${stamp}
+        picture: "{{ state_attr('image.tessera_floor_plan_picture', 'entity_picture') }}&v={{ states('image.tessera_floor_plan_picture') | as_timestamp(0) | int }}"
         attributes:
           plan: >-
 ${body.split('\n').map(l => l.trim() ? '            ' + l.trim() : '').filter(Boolean).join('\n')}
@@ -296,7 +362,7 @@ recorder:
 `;
 }
 function wrong() {
-  const ids = [...chosen.map(v => v.id), ...rooms.flatMap(r => [r.climate, r.temperature, r.window, r.air, ...[...r.lights, ...r.sockets].filter(d => d.on).map(d => d.id)])];
+  const ids = [...[...chosen, ...foot, ...people].map(v => v.id).filter(id => id !== LAMPS), ...rooms.flatMap(r => [r.climate, r.temperature, r.air, ...[...r.lights, ...r.sockets, ...r.windows].filter(d => d.on).map(d => d.id)])];
   return ids.find(id => id && !ENTITY.test(id));
 }
 async function make() {
@@ -305,14 +371,57 @@ async function make() {
   if (!rooms.length) return say(t().noRooms);
   const bad = wrong(); if (bad) return say(t().badId(bad));
   let canvas, places;
-  if (photo) { canvas = photo.canvas; places = rooms.map(r => [r.x, r.y, r.w, r.h]); }
+  if (photo) { canvas = photo.canvas; const at = o => [o.x, o.y, o.w, o.h]; places = rooms.map(r => ({ at: at(r), more: r.parts.map(at), spot: r.spot && [r.spot.x, r.spot.y] })); }
   else try { ({ canvas, places } = picture()); } catch (e) { console.error(e); return say(t().no3d); }
-  const png = await new Promise(done => canvas.toBlob(done, 'image/png')), shape = Math.round(canvas.height / canvas.width * 100);
+  const shape = Math.round(canvas.height / canvas.width * 100);
+  if (HOME) return keep(canvas, places, shape, say);
+  const png = await new Promise(done => canvas.toBlob(done, 'image/png'));
   const link = (id, blob) => { const a = $(id); if (a.href) URL.revokeObjectURL(a.href); a.href = URL.createObjectURL(blob); return a.href; };
   $('shot').src = link('dlPng', png);
   link('dlYaml', new Blob([sensor(places, Math.floor(Date.now() / 1000))], { type: 'text/yaml' }));
   $('steps').innerHTML = t().steps(shape).map(s => `<li>${s}</li>`).join('');   // the page's own words and one number
   $('done').hidden = false; $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// Saves in Home Assistant. A picture of one's own goes only when it is new, so it is not packed again each time.
+async function keep(canvas, places, shape, say) {
+  const ask = { design: { rooms, chosen, foot, people, photo: !!photo }, plan: plan(places) };
+  if (!photo || photo.fresh) ask.picture = canvas.toDataURL(photo ? 'image/jpeg' : 'image/png', 0.9).split(',')[1];
+  $('make').disabled = true; say(t().saving);
+  try {
+    const got = await HOME.save(ask);
+    if (photo) photo.fresh = false;
+    say(got.bytes > BUDGET ? t().big : '');
+    $('shot').src = canvas.toDataURL('image/jpeg', 0.9);
+    $('steps').innerHTML = t().steps(shape, got.sensor).map(s => `<li>${s}</li>`).join('');   // the page's own words, a number and an entity id
+    $('done').hidden = false; $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { say(t().noSave(e && e.message || e)); } finally { $('make').disabled = false; }
+}
+async function fetchRooms() {
+  $('pasteMsg').textContent = '';
+  try { $('pasteMsg').textContent = take(await HOME.ask(ASK)); } catch (e) { console.error(e); $('pasteMsg').textContent = t().failed; }
+}
+// What was saved, with the lamps and sockets that came to its areas since, unticked.
+async function openPlan() {
+  const saved = await HOME.load();
+  rooms = []; chosen = []; foot = []; people = []; photo = null; picked = -1; $('done').hidden = true; $('pasteMsg').textContent = ''; $('noPhoto').hidden = true;
+  if (!saved.design || !saved.design.rooms) { draw(); panel(); values(); return fetchRooms(); }
+  ({ chosen, foot, people } = saved.design); rooms = saved.design.rooms.map(room);
+  if (saved.design.photo && saved.picture) await new Promise(done => {
+    const img = new Image(); img.onerror = done; img.onload = () => { usePhoto(img, img.width, img.height, false); done(); }; img.src = saved.picture;
+  });
+  draw(); panel(); values();
+  try {
+    const now = JSON.parse(await HOME.ask(ASK));
+    rooms.forEach(r => { const a = now.areas.find(x => r.area && x.name === r.area); if (!a) return;
+      for (const [list, found] of [[r.lights, a.lights], [r.sockets, a.sockets], [r.windows, { ...a.window, ...a.door }]]) entries(found, false).forEach(d => { if (![...r.lights, ...list].some(o => o.id === d.id || (list === r.sockets && o.name === d.name))) list.push(d); });
+      r.climates = a.climate; r.temperatures = a.temperature; });
+    panel();
+  } catch (e) { console.error(e); }
+}
+function usePhoto(img, width, height, fresh) {
+  const canvas = el('canvas', { width, height }); canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+  photo = { canvas, width, height, url: canvas.toDataURL('image/jpeg', 0.8), fresh }; $('noPhoto').hidden = false; draw(); panel();
 }
 
 $('lang').onclick = () => { lang = lang === 'de' ? 'en' : 'de'; words(); };
@@ -323,17 +432,26 @@ $('copy').onclick = async () => {
 $('paste').oninput = () => { const v = $('paste').value.trim(); $('pasteMsg').textContent = v ? take(v) : ''; };
 $('add').onclick = () => {
   if (rooms.length >= 12) { $('makeMsg').textContent = t().full; return; }
-  rooms.push({ name: `${t().room} ${rooms.length + 1}`, type: 'living', x: 35, y: 35, w: 30, h: 35, lights: [], sockets: [], climates: [], temperatures: [], windows: [], climate: '', temperature: '', window: '', air: '', airWhen: '' });
+  rooms.push(room({ name: `${t().room} ${rooms.length + 1}`, type: 'living', x: 35, y: 35, w: 30, h: 35 }));
   picked = rooms.length - 1; draw(); panel();
 };
 $('file').onchange = () => {
   const f = $('file').files[0]; if (!f) return;
   const img = new Image(); img.onload = () => {
-    const k = Math.min(1, 1200 / Math.max(img.width, img.height)), canvas = el('canvas', { width: Math.round(img.width * k), height: Math.round(img.height * k) });
-    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-    photo = { canvas, width: canvas.width, height: canvas.height, url: canvas.toDataURL('image/jpeg', 0.8) }; $('noPhoto').hidden = false; draw(); panel();
+    const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+    usePhoto(img, Math.round(img.width * k), Math.round(img.height * k), true);
   }; img.src = URL.createObjectURL(f);
 };
-$('noPhoto').onclick = () => { photo = null; $('file').value = ''; $('noPhoto').hidden = true; rooms.forEach(r => place(r, r)); draw(); panel(); };
+$('noPhoto').onclick = () => { photo = null; $('file').value = ''; $('noPhoto').hidden = true; rooms.forEach(r => [r, ...r.parts].forEach(o => place(o, { x: o.x, y: o.y }))); draw(); panel(); };
 $('make').onclick = make;
+if (HOME) {
+  lang = HOME.language.startsWith('de') ? 'de' : 'en';
+  document.documentElement.classList.toggle('dark', HOME.dark); document.documentElement.classList.toggle('light', !HOME.dark);
+  $('web').hidden = true; $('inHome').hidden = false; $('dlRow').hidden = true;
+  $('menu').hidden = false; $('menu').onclick = HOME.menu;
+  $('fetch').onclick = fetchRooms;
+  const which = $('which'); HOME.plans.forEach(p => which.append(el('option', { value: p.entry_id, textContent: p.title }))); which.hidden = HOME.plans.length < 2;
+  which.onchange = () => { HOME.entry = which.value; openPlan(); };
+}
 draw(); words();
+if (HOME) openPlan().catch(e => { console.error(e); $('pasteMsg').textContent = t().failed; });

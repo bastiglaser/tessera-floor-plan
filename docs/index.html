@@ -6,12 +6,13 @@
 <title>Floor plan for Tessera: set up</title>
 <style>
 :root{--bg:#f3f4f1;--card:#fff;--ink:#1c2126;--soft:#5d666e;--line:#d6dad8;--key:#14607a;--on:#fff;--tint:#e3eef1;--warn:#9a4a00}
-@media (prefers-color-scheme:dark){:root{--bg:#12161a;--card:#1b2126;--ink:#e9edef;--soft:#9ba6ad;--line:#323b42;--key:#6cc0d8;--on:#0b1a20;--tint:#1f333b;--warn:#ffb566;color-scheme:dark}}
+@media (prefers-color-scheme:dark){:root:not(.light){--bg:#12161a;--card:#1b2126;--ink:#e9edef;--soft:#9ba6ad;--line:#323b42;--key:#6cc0d8;--on:#0b1a20;--tint:#1f333b;--warn:#ffb566;color-scheme:dark}}
+:root.dark{--bg:#12161a;--card:#1b2126;--ink:#e9edef;--soft:#9ba6ad;--line:#323b42;--key:#6cc0d8;--on:#0b1a20;--tint:#1f333b;--warn:#ffb566;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:980px;margin:0 auto;padding:20px 16px 64px}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
-h1{font-size:26px;line-height:1.2;margin:0}h2{font-size:20px;margin:0 0 4px}
+h1{font-size:26px;line-height:1.2;margin:0}h2{font-size:20px;margin:0 0 4px}h3{font-size:16px;margin:18px 0 0}
 p{margin:6px 0 12px;max-width:68ch;color:var(--soft)}
 section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
 button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
@@ -27,6 +28,7 @@ label{display:block;font-size:14px;color:var(--soft);margin-top:10px}
 .tick small{color:var(--warn)}
 #stage{position:relative;width:100%;touch-action:none;background:var(--tint) center/100% 100% no-repeat;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
 .room{position:absolute;border:2px solid var(--key);background:color-mix(in srgb,var(--card) 82%,transparent);border-radius:4px;padding:4px 6px;font-size:13px;font-weight:600;line-height:1.2;cursor:move;user-select:none;overflow:hidden;color:var(--ink);text-align:left;min-height:0;display:block}
+.spot{position:absolute;transform:translate(-50%,-50%);min-height:0;padding:2px 8px;border-radius:99px;font-size:12px;cursor:move;background:var(--ink);color:var(--bg);z-index:1}
 .photo .room{background:color-mix(in srgb,var(--card) 40%,transparent)}
 .room.sel{background:var(--key);color:var(--on)}.photo .room.sel{background:color-mix(in srgb,var(--key) 65%,transparent)}
 .room i{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,currentColor 50%);opacity:.6}
@@ -37,13 +39,14 @@ pre{background:var(--tint);padding:10px;border-radius:8px;overflow:auto;font-siz
 </head>
 <body>
 <main>
-<header><h1 data-t="title"></h1><button id="lang" type="button"></button></header>
+<header><button id="menu" type="button" aria-label="Menu" hidden>☰</button><h1 data-t="title" style="flex:1"></h1><select id="which" style="width:auto" hidden></select><button id="lang" type="button"></button></header>
 <p data-t="intro"></p>
 
 <section>
 <h2 data-t="s1"></h2><p data-t="s1p"></p>
-<div class="row"><button class="main" id="copy" type="button" data-t="copy"></button><a class="btn" id="open" target="_blank" rel="noopener" href="https://my.home-assistant.io/redirect/developer_template/" data-t="open"></a></div>
-<label for="paste" data-t="paste"></label><textarea id="paste" spellcheck="false"></textarea>
+<div id="inHome" class="row" hidden><button class="main" id="fetch" type="button" data-t="fetch"></button></div>
+<div id="web"><div class="row"><button class="main" id="copy" type="button" data-t="copy"></button><a class="btn" id="open" target="_blank" rel="noopener" href="https://my.home-assistant.io/redirect/developer_template/" data-t="open"></a></div>
+<label for="paste" data-t="paste"></label><textarea id="paste" spellcheck="false"></textarea></div>
 <p class="msg" id="pasteMsg" role="status"></p>
 </section>
 
@@ -60,7 +63,7 @@ pre{background:var(--tint);padding:10px;border-radius:8px;overflow:auto;font-siz
 <p class="msg" id="makeMsg" role="status"></p>
 <div id="done" hidden>
 <img id="shot" alt="">
-<div class="row"><a class="btn main" id="dlPng" download="floorplan.png" data-t="dlPng"></a><a class="btn main" id="dlYaml" download="tessera_floor_plan.yaml" data-t="dlYaml"></a></div>
+<div class="row" id="dlRow"><a class="btn main" id="dlPng" download="floorplan.png" data-t="dlPng"></a><a class="btn main" id="dlYaml" download="tessera_floor_plan.yaml" data-t="dlYaml"></a></div>
 <ol id="steps"></ol>
 </div>
 </section>

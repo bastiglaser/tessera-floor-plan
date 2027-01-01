@@ -1,0 +1,58 @@
+{#- Writes the plan for the Tessera plugin "Floor plan" (the format: components/floor_plan/plan.h).
+    Copy this file to /config/custom_templates/ and use it as examples/floor_plan.yaml shows. -#}
+
+{%- macro _clean(text, length) -%}
+{{ (text | string | replace('|', '/') | replace('\n', ' '))[:length] }}
+{%- endmacro -%}
+
+{%- macro plan(rooms, values=[], foot=[], people=[]) -%}
+{%- set ns = namespace(out=[]) -%}
+{%- for v in values[:6] -%}
+  {%- set ns.out = ns.out + ['V|' ~ v.icon | default('home') ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.label, 16) ~ '|' ~ _clean(v.value, 16)] -%}
+{%- endfor -%}
+{%- for v in foot[:4] -%}
+  {%- set ns.out = ns.out + ['B|' ~ v.icon | default('home') ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.value, 16)] -%}
+{%- endfor -%}
+{%- for p in people[:4] -%}
+  {%- set ns.out = ns.out + ['Z|' ~ (1 if is_state(p.entity, 'home') else 0) ~ '|' ~ _clean(p.letter, 1)] -%}
+{%- endfor -%}
+{%- for r in rooms[:12] -%}
+  {%- set at = r.at -%}
+  {%- set ns.out = ns.out + ['R|' ~ at[0] ~ '|' ~ at[1] ~ '|' ~ at[2] ~ '|' ~ at[3] ~ '|' ~ _clean(r.name, 24)] -%}
+  {%- for more in r.more | default([]) -%}
+    {%- set ns.out = ns.out + ['+|' ~ more[0] ~ '|' ~ more[1] ~ '|' ~ more[2] ~ '|' ~ more[3]] -%}
+  {%- endfor -%}
+  {%- if r.plate_at is defined -%}
+    {%- set ns.out = ns.out + ['M|' ~ r.plate_at[0] ~ '|' ~ r.plate_at[1]] -%}
+  {%- endif -%}
+  {%- if r.plate is defined -%}
+    {%- set ns.out = ns.out + ['N|' ~ (1 if r.plate == 'name' else 0)] -%}
+  {%- endif -%}
+  {%- set degrees = states(r.temperature) if r.temperature is defined else
+                    (state_attr(r.climate, 'current_temperature') if r.climate is defined else none) -%}
+  {%- if degrees | float(none) is not none -%}
+    {%- set ns.out = ns.out + ['T|' ~ degrees | float | round(1)] -%}
+  {%- endif -%}
+  {%- if r.window is defined -%}
+    {%- set windows = [r.window] if r.window is string else r.window -%}
+    {%- set ns.out = ns.out + ['W|' ~ (1 if windows | select('is_state', ['on', 'open']) | list else 0)] -%}
+  {%- endif -%}
+  {%- if r.air is defined -%}
+    {%- set air = states(r.air) -%}
+    {%- set ns.out = ns.out + ['A|' ~ (1 if air == 'on' or (r.air_when is defined and r.air_when in air) else 0)] -%}
+  {%- endif -%}
+  {%- if r.climate is defined -%}
+    {%- set c = r.climate -%}
+    {%- set ns.out = ns.out + ['H|' ~ states(c) ~ '|' ~ state_attr(c, 'temperature') ~ '|' ~ state_attr(c, 'hvac_action') ~ '|'
+                               ~ state_attr(c, 'min_temp') ~ '|' ~ state_attr(c, 'max_temp') ~ '|' ~ state_attr(c, 'target_temp_step'), '@' ~ c] -%}
+  {%- elif r.heater is defined -%}
+    {%- set ns.out = ns.out + ['F|' ~ (1 if is_state(r.heater, 'on') else 0)] -%}
+  {%- endif -%}
+  {%- for kind, list in [('L', r.lights | default({})), ('P', r.sockets | default({}))] -%}
+    {%- for name, id in list.items() -%}
+      {%- set ns.out = ns.out + [kind ~ '|' ~ states(id) ~ '|' ~ _clean(name, 24), '@' ~ id] -%}
+    {%- endfor -%}
+  {%- endfor -%}
+{%- endfor -%}
+{{ ns.out }}
+{%- endmacro -%}

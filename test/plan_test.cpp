@@ -27,5 +27,7 @@ int main() {
   OK(p.feet == 1 && !strcmp(p.foot[0].value, "3 on") && p.foot[0].tone == 2); OK(p.people == 2 && p.person[0].home && !p.person[1].home && !strcmp(p.person[1].letter, "M"));
   OK(p.room[0].named == 1 && p.room[0].plate_x == 20 && p.room[0].plate_y == 30); OK(p.room_at(55, 80) == 0 && p.room_at(10, 80) == -1 && p.room_at(61, 1) == 1); OK(p.room[1].named == 0 && std::isnan(p.room[1].plate_x));
   for (int i = 0; i < 20; ++i) { p.line("B|a|0|b"); p.line("Z|1|x"); p.line("+|0|0|1|1"); } OK(p.feet == MAX_FOOT && p.people == MAX_PEOPLE && p.parts == MAX_PARTS);
+  p.clear(); for (const char *l : {"R|0|0|9|9|a", "+|9|0|9|9", "L|on|1", "@light.1", "R|20|0|9|9|b", "L|on|2", "@light.2", "L|off|3", "@light.3", "P|on|4", "@switch.4", "L|on|5"}) p.line(l);
+  OK(p.has_parts(0) && !p.has_parts(1)); OK(p.lamp_on(0, -1) && p.lamp_on(1, -1) && !p.lamp_on(2, -1) && !p.lamp_on(3, -1) && !p.lamp_on(4, -1)); OK(p.lamp_on(0, 0) && !p.lamp_on(1, 0));
   printf("%d checks, %d failed\n", n, bad); return bad != 0;
 }

@@ -15,17 +15,26 @@ darker. A tap on a room opens its thermostat, its lamps and its sockets.
 
 The picture is a picture: it does not turn or zoom.
 
-## Set up in three steps
+## Set up
 
-The **[set-up page](https://bastiglaser.github.io/tessera-floor-plan/)** does the work in your browser, on a phone too. It draws the 3D picture for you, so you need none of your own.
+Everything is set with the mouse or a finger: no file to edit, no YAML. Two parts belong together: the integration in Home Assistant holds your
+rooms and the picture, the plugin in Tessera shows them.
 
-1. **Get your rooms.** Copy the question from the page into Home Assistant's template editor and the answer back. Your areas come with their lamps,
-   thermostats, sensors and sockets.
-2. **Put the rooms in place.** Drag them where they belong. Tap one to choose what it shows.
-3. **Download.** You get the picture and the sensor, and the page says where the two files go.
+1. **The integration.** You need [HACS](https://hacs.xyz). [Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=bastiglaser&repository=tessera-floor-plan&category=integration), choose **Download** and restart Home Assistant
+   when it asks. (By hand: HACS > the three dots > **Custom repositories**, this repository's address, type Integration.)
+2. **Add it.** [Add Tessera Floor Plan](https://my.home-assistant.io/redirect/config_flow_start/?domain=tessera_floor_plan), or Settings > Devices & services > Add integration. Give the plan a name.
+3. **Your rooms.** Open **Floor plan** in the sidebar (administrators see it). Your areas are there with their lamps, thermostats, sensors and sockets.
+   Drag them where they belong, tap one to choose what it shows, and press **Save**. The page draws the 3D picture, or takes one of your own.
+4. **The tile.** In Tessera open **Plugins** and add Floor plan to your screen; the screen builds once. Then place **Floor plan** on a page of its
+   own in **Layout**, set its size to the whole page and choose the sensor the set-up page names, such as `sensor.floor_plan`.
 
-Then add the plugin in Tessera, place **Floor plan** on a page of its own and choose `sensor.tessera_floor_plan`. What you enter on the page never
-leaves your browser. The page is also in this repository: download it and open `docs/index.html`.
+Change something later on the same page and save: the screen follows, without a build. For another floor add the integration once more. The plans and
+pictures are part of Home Assistant's backups. Needs Home Assistant 2026.2 or later.
+
+## Set up by hand
+
+Only for those who would rather write YAML, or have no HACS. The [set-up page on the web](https://bastiglaser.github.io/tessera-floor-plan/) writes the
+file and draws the picture for you in the browser; the steps below do it all by hand.
 
 ## Set up by hand
 
@@ -44,7 +53,8 @@ Home Assistant once after that). About 1000 x 700 is plenty. Make it with all la
 **3. The macro.** Copy [`examples/tessera_floor_plan.jinja`](examples/tessera_floor_plan.jinja) to `/config/custom_templates/`. Then run the action
 `homeassistant.reload_custom_templates`, or restart Home Assistant.
 
-**4. The sensor.** Copy [`examples/floor_plan.yaml`](examples/floor_plan.yaml) into your `configuration.yaml`, put your own rooms in it (below), check
+**4. The sensor.** Tessera cannot read `/local/` directly, so the example also makes an image entity of your file, and the sensor names that.
+Copy [`examples/floor_plan.yaml`](examples/floor_plan.yaml) into your `configuration.yaml`, put your own rooms in it (below), check
 the configuration and restart. Home Assistant then has `sensor.tessera_floor_plan`.
 
 **5. The tile.** In Tessera's **Layout**, place **Floor plan** from the library's Plugins group on a page of its own, choose the sensor and set its
@@ -68,7 +78,7 @@ Each room is one block in `rooms`. Only `name` and `at` are needed; leave out wh
 | `air` | Something that says airing helps: `on`, or a text with `air_when` in it | `'binary_sensor.kitchen_air_it'` |
 | `air_when` | The word in a text sensor that means yes | `'Open the window'` |
 | `lights` | Name and entity of each lamp: `light`, `switch`, `input_boolean` or `fan` | `{'Ceiling': 'light.kitchen'}` |
-| `more` | Further parts of a room that is no rectangle, each as `at` | `[[40, 30, 10, 25]]` |
+| `more` | Further parts of a room that is no rectangle, each as `at`, without overlap | `[[40, 30, 10, 25]]` |
 | `plate_at` | The middle of the room's plate, when it should not stand in the middle of the room | `[35, 58]` |
 | `plate` | `'name'`: the name stands beside the temperature. `'none'`: no plate | `'name'` |
 | `sockets` | The same for what is no lamp. They do not count for the dark of a room | `{'Coffee machine': 'switch.coffee'}` |
@@ -111,10 +121,10 @@ Up to six, each a block in `values`.
   many devices fill it sooner; what does not fit is missing at the end of the list. An entity id may be up to 47 letters.
 - **The light of each lamp.** The plugin shows whatever picture the sensor names, so Home Assistant may draw it: a template
   sensor with a trigger on the lamps can run a `shell_command` that writes the picture, and put the state of the lamps into the address
-  (`?v=...`). The screen then asks for it anew. Set the shade to 0.
-- **Another picture at night.** `picture` in the sensor may be a template:
-  `picture: "{{ '/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else '/local/floorplan.png' }}"`.
-- **A changed picture under the same name** can take a while to show. Add `?v=2` to its address, or give the file a new name.
+  in the image's `url` (`?v=...`). The screen then asks for it anew. Set the shade to 0.
+- **Another picture at night.** the image's `url` may be a template:
+  `url: "{{ 'http://127.0.0.1:8123/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else 'http://127.0.0.1:8123/local/floorplan.png' }}"`.
+- **A changed picture under the same name** can take a while to show. Add `?v=2` to the image's `url`, or give the file a new name.
 - **More floors.** Make a second sensor with its own picture and a second tile, up to four on a screen.
 - **The database.** The plan changes with every value in it. The example keeps it out of the recorder; if you have a `recorder:` already, add the
   sensor to its `exclude`.
@@ -125,7 +135,7 @@ Up to six, each a block in `values`.
 |---|---|
 | "Choose the floor plan's sensor" | Choose the sensor in the tile's settings |
 | "The sensor has no rooms yet" | Look at `sensor.tessera_floor_plan` in Developer tools > States. Its `plan` must be a list. An error about `tessera_floor_plan.jinja`: step 3 |
-| A grey block instead of the picture | Open `http://<your Home Assistant>:8123/local/floorplan.png` in a browser. Nothing there: step 2 |
+| A grey block instead of the picture | Open `http://<your Home Assistant>:8123/local/floorplan.png` in a browser. Nothing there: step 2. Else the sensor's `picture` must start with `/api/image_proxy/`, not `/local/`; with HTTPS see the comment in the example |
 | A room opens beside its place | Set the shape of the picture first, then read the rooms off the grid again |
 | A lamp does not switch | The name of its entity in the sensor is wrong, or it is unavailable: its key is grey |
 
@@ -136,7 +146,8 @@ Guition 4-inch (480 x 480) and the Waveshare 7-inch (800 x 480).
 
 ## Privacy
 
-Everything stays between Home Assistant and your screen. The plugin uses no service on the internet. Files in `/config/www/` can be opened without
+Everything stays between Home Assistant and your screen. The plugin uses no service on the internet. The integration keeps the picture where only
+Home Assistant serves it. Set up by hand: files in `/config/www/` can be opened without
 signing in by anyone who can reach your Home Assistant and knows their name, so put nothing in the picture you would not show a guest.
 
 ## Made by
