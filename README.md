@@ -44,7 +44,8 @@ Home Assistant once after that). About 1000 x 700 is plenty. Make it with all la
 **3. The macro.** Copy [`examples/tessera_floor_plan.jinja`](examples/tessera_floor_plan.jinja) to `/config/custom_templates/`. Then run the action
 `homeassistant.reload_custom_templates`, or restart Home Assistant.
 
-**4. The sensor.** Copy [`examples/floor_plan.yaml`](examples/floor_plan.yaml) into your `configuration.yaml`, put your own rooms in it (below), check
+**4. The sensor.** Tessera cannot read `/local/` directly, so the example also makes an image entity of your file, and the sensor names that.
+Copy [`examples/floor_plan.yaml`](examples/floor_plan.yaml) into your `configuration.yaml`, put your own rooms in it (below), check
 the configuration and restart. Home Assistant then has `sensor.tessera_floor_plan`.
 
 **5. The tile.** In Tessera's **Layout**, place **Floor plan** from the library's Plugins group on a page of its own, choose the sensor and set its
@@ -111,10 +112,10 @@ Up to six, each a block in `values`.
   many devices fill it sooner; what does not fit is missing at the end of the list. An entity id may be up to 47 letters.
 - **The light of each lamp.** The plugin shows whatever picture the sensor names, so Home Assistant may draw it: a template
   sensor with a trigger on the lamps can run a `shell_command` that writes the picture, and put the state of the lamps into the address
-  (`?v=...`). The screen then asks for it anew. Set the shade to 0.
-- **Another picture at night.** `picture` in the sensor may be a template:
-  `picture: "{{ '/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else '/local/floorplan.png' }}"`.
-- **A changed picture under the same name** can take a while to show. Add `?v=2` to its address, or give the file a new name.
+  in the image's `url` (`?v=...`). The screen then asks for it anew. Set the shade to 0.
+- **Another picture at night.** the image's `url` may be a template:
+  `url: "{{ 'http://127.0.0.1:8123/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else 'http://127.0.0.1:8123/local/floorplan.png' }}"`.
+- **A changed picture under the same name** can take a while to show. Add `?v=2` to the image's `url`, or give the file a new name.
 - **More floors.** Make a second sensor with its own picture and a second tile, up to four on a screen.
 - **The database.** The plan changes with every value in it. The example keeps it out of the recorder; if you have a `recorder:` already, add the
   sensor to its `exclude`.
@@ -125,7 +126,7 @@ Up to six, each a block in `values`.
 |---|---|
 | "Choose the floor plan's sensor" | Choose the sensor in the tile's settings |
 | "The sensor has no rooms yet" | Look at `sensor.tessera_floor_plan` in Developer tools > States. Its `plan` must be a list. An error about `tessera_floor_plan.jinja`: step 3 |
-| A grey block instead of the picture | Open `http://<your Home Assistant>:8123/local/floorplan.png` in a browser. Nothing there: step 2 |
+| A grey block instead of the picture | Open `http://<your Home Assistant>:8123/local/floorplan.png` in a browser. Nothing there: step 2. Else the sensor's `picture` must start with `/api/image_proxy/`, not `/local/`; with HTTPS see the comment in the example |
 | A room opens beside its place | Set the shape of the picture first, then read the rooms off the grid again |
 | A lamp does not switch | The name of its entity in the sensor is wrong, or it is unavailable: its key is grey |
 

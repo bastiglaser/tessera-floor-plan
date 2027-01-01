@@ -278,12 +278,18 @@ function sensor(places, stamp) {
   const body = MACRO + '\n{{ plan(rooms=[\n' + list.join(',\n') + '\n], values=[\n' + top.join(',\n') + '\n]) }}';
   return `# Made by the set-up page of the Tessera plugin Floor plan: https://github.com/bastiglaser/tessera-floor-plan
 template:
+  # The picture as an image entity. Home Assistant fetches the file from itself; Tessera cannot read /local/ directly.
+  # With HTTPS on Home Assistant write https:// and add \`verify_ssl: false\`.
+  - image:
+      - name: Tessera floor plan picture
+        unique_id: tessera_floor_plan_picture
+        url: http://127.0.0.1:8123/local/floorplan.png?v=${stamp}
   - sensor:
       - name: Tessera floor plan
         unique_id: tessera_floor_plan
         icon: mdi:floor-plan
         state: "ok"
-        picture: /local/floorplan.png?v=${stamp}
+        picture: "{{ state_attr('image.tessera_floor_plan_picture', 'entity_picture') }}&v={{ states('image.tessera_floor_plan_picture') | as_timestamp(0) | int }}"
         attributes:
           plan: >-
 ${body.split('\n').map(l => l.trim() ? '            ' + l.trim() : '').filter(Boolean).join('\n')}

@@ -6,6 +6,7 @@
 - New in the macro: `foot` (up to four values under the plan) and `people` (who is at home). A tap on the foot's lamp opens every lamp.
 - New for a room: `more` (a room that is no rectangle), `plate_at` (where its plate stands) and `plate` (with its name, or none).
 - New setting: a timer of Home Assistant that starts when someone touches the screen. It also works right after a restart, before the plan was shown.
+- The example and the set-up page hand the picture over as an image entity: Tessera gets "404" for `/local/` addresses.
 
 ## 1.0.0
 

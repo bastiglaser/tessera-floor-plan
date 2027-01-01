@@ -44,7 +44,8 @@ neu starten). Etwa 1000 x 700 reicht. Nimm ein Bild mit eingeschalteten Lampen, 
 **3. Makro.** [`examples/tessera_floor_plan.jinja`](examples/tessera_floor_plan.jinja) nach `/config/custom_templates/` kopieren. Danach die Aktion
 `homeassistant.reload_custom_templates` ausführen oder Home Assistant neu starten.
 
-**4. Sensor.** [`examples/floor_plan.yaml`](examples/floor_plan.yaml) in die `configuration.yaml` übernehmen, eigene Räume eintragen (siehe unten),
+**4. Sensor.** Tessera kann `/local/` nicht direkt lesen, darum macht das Beispiel aus deiner Datei eine Bild-Entität, die der Sensor nennt.
+[`examples/floor_plan.yaml`](examples/floor_plan.yaml) in die `configuration.yaml` übernehmen, eigene Räume eintragen (siehe unten),
 Konfiguration prüfen, neu starten. Danach gibt es `sensor.tessera_floor_plan`.
 
 **5. Kachel.** In Tesseras **Layout** aus der Gruppe Plugins **Grundriss** auf eine eigene Seite legen, den Sensor wählen und als Größe die ganze
@@ -106,10 +107,10 @@ Bis zu sechs, je ein Block in `values`: `label` und `value` (je bis 16 Zeichen),
 - **Grenzen.** 12 Räume, 32 Lampen und Steckdosen, 24 Tasten je Raumkarte, 6 Werte. Eine Kachel bekommt rund 2,6 KB, lange Entitätsnamen füllen sie
   schneller; was nicht passt, fehlt am Ende der Liste. Eine Entität darf bis zu 47 Zeichen lang sein.
 - **Licht je Lampe.** Das Plugin zeigt das Bild, das der Sensor nennt. Home Assistant darf es also selbst zeichnen: Ein Template-Sensor mit den Lampen
-  als Auslöser startet einen `shell_command`, der das Bild schreibt, und hängt den Zustand der Lampen an die Adresse (`?v=...`). Den Schatten dann auf 0.
-- **Anderes Bild bei Nacht.** `picture` im Sensor darf eine Vorlage sein:
-  `picture: "{{ '/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else '/local/floorplan.png' }}"`.
-- **Geändertes Bild mit gleichem Namen** erscheint manchmal erst später. Hänge `?v=2` an die Adresse oder nimm einen neuen Namen.
+  als Auslöser startet einen `shell_command`, der das Bild schreibt, und hängt den Zustand der Lampen an die `url` des Bildes (`?v=...`). Den Schatten dann auf 0.
+- **Anderes Bild bei Nacht.** die `url` des Bildes darf eine Vorlage sein:
+  `url: "{{ 'http://127.0.0.1:8123/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else 'http://127.0.0.1:8123/local/floorplan.png' }}"`.
+- **Geändertes Bild mit gleichem Namen** erscheint manchmal erst später. Hänge `?v=2` an die `url` des Bildes oder nimm einen neuen Namen.
 - **Mehrere Etagen.** Ein zweiter Sensor mit eigenem Bild und eine zweite Kachel, bis zu vier je Display.
 - **Datenbank.** Das Beispiel nimmt den Sensor aus dem Recorder. Hast du schon einen Block `recorder:`, ergänze ihn dort unter `exclude`.
 
@@ -119,7 +120,7 @@ Bis zu sechs, je ein Block in `values`: `label` und `value` (je bis 16 Zeichen),
 |---|---|
 | „Wähle den Sensor des Grundrisses“ | Sensor in den Einstellungen der Kachel wählen |
 | „Der Sensor hat noch keine Räume“ | `sensor.tessera_floor_plan` unter Entwicklerwerkzeuge > Zustände ansehen: `plan` muss eine Liste sein. Fehler zu `tessera_floor_plan.jinja`: Schritt 3 |
-| Grauer Block statt Bild | `http://<dein Home Assistant>:8123/local/floorplan.png` im Browser öffnen. Kommt nichts: Schritt 2 |
+| Grauer Block statt Bild | `http://<dein Home Assistant>:8123/local/floorplan.png` im Browser öffnen. Kommt nichts: Schritt 2. Sonst muss `picture` im Sensor mit `/api/image_proxy/` beginnen, nicht mit `/local/`; bei HTTPS siehe Kommentar im Beispiel |
 | Ein Raum öffnet neben seiner Stelle | Erst die Form des Bildes einstellen, dann die Räume neu am Raster ablesen |
 | Eine Lampe schaltet nicht | Entität falsch geschrieben oder nicht erreichbar: Die Taste ist grau |
 
