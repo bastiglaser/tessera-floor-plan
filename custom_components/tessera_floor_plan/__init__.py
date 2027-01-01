@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 from homeassistant.components import frontend, panel_custom
@@ -10,7 +11,6 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.loader import async_get_integration
 
 from . import api
 from .const import DOMAIN
@@ -21,11 +21,15 @@ PANEL = "tessera-floor-plan"
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Serve the page's files and its two questions. The address holds the version, so an update is never an old page."""
-    integration = await async_get_integration(hass, DOMAIN)
-    hass.data[DOMAIN] = f"/{DOMAIN}/{integration.version}"
+    """Serve the page's files and its two questions. The address changes with them, so an update is never an old page."""
+    page = Path(__file__).parent / "page"
+
+    def stamp() -> str:
+        return hashlib.sha256(b"".join(file.read_bytes() for file in sorted(page.iterdir()))).hexdigest()[:12]
+
+    hass.data[DOMAIN] = f"/{DOMAIN}/{await hass.async_add_executor_job(stamp)}"
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(hass.data[DOMAIN], str(Path(__file__).parent / "page"), True)]
+        [StaticPathConfig(hass.data[DOMAIN], str(page), True)]
     )
     api.async_setup(hass)
     return True

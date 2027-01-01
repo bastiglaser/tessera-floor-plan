@@ -38,7 +38,7 @@ const WORDS = {
     s3: '3. Download', s3p: 'Choose up to six values to show above the plan, if you like.', value: 'Value', label: 'Label', icon: 'Icon', make: 'Make the picture and the sensor', noRooms: 'Add a room first.', dlPng: 'Picture', dlYaml: 'Sensor', badId: id => `This is not an entity: ${id}`, no3d: 'This browser cannot draw in 3D. Use your own picture, or another browser.',
     steps: s => ['Save both files. Put <code>floorplan.png</code> in <code>/config/www/</code> and <code>tessera_floor_plan.yaml</code> in <code>/config/packages/</code>. Make the folders if they are not there.', 'Only the first time, add this to <code>configuration.yaml</code> (with a <code>homeassistant:</code> already there, add the second line under it):<pre>homeassistant:\n  packages: !include_dir_named packages</pre>', 'Restart Home Assistant.', `In Tessera, add the plugin, place <b>Floor plan</b> on a page of its own, choose <code>sensor.tessera_floor_plan</code> and set the shape of the picture to <b>${s} %</b>.`],
     privacy: 'Everything happens in your browser. Nothing you enter leaves this page.',
-    windows: 'Windows and doors', plate: 'Label on the picture', plates: { '': 'Temperature and icons', name: 'With the name', none: 'No label' }, spot: 'Place the label myself', addPart: 'Add a part (room with a corner)', dropPart: 'Remove the last part', part: 'part', choose: 'Choose …', here: 'In this room', all: 'All',
+    windows: 'Windows and doors', plate: 'Label on the picture', plates: { '': 'Temperature and icons', name: 'With the name', none: 'No label' }, spot: 'Place the label myself', form: 'Shape', forms: { rect: 'Rectangle', L: 'L shape', T: 'T shape', U: 'U shape', free: 'My own shape' }, turn: 'Turn', formHelp: 'Drag the round corners. A plus adds a corner there; a corner dragged onto the next one goes away.', corner: 'Corner', addCorner: 'Add a corner here', parts: 'The screen takes 12 parts for all rooms together. Give a room a simpler shape.', dropPart: 'Remove the last part', part: 'part', choose: 'Choose …', here: 'In this room', all: 'All',
     foot: 'Under the plan, up to four', lampsOn: 'Lamps that are on (a tap opens all lamps)', people: 'People, up to four', letter: 'Letter',
     home: { title: 'Floor plan', intro: 'Your home as a picture for a Tessera screen. Take your rooms over, put them in place, save.', s1: '1. Rooms', s1p: 'Your areas come with their lamps, thermostats, sensors and sockets. Taking them over again starts the plan afresh; nothing counts until you save.', fetch: 'Take my rooms over', failed: 'Home Assistant did not answer. Try again.',
       s3: '3. Save', make: 'Save', saving: 'Saving …', menu: 'Menu', which: 'Plan', privacy: 'The picture and your rooms stay in your Home Assistant.', noSave: why => `Not saved: ${why}`, big: 'Saved, but the plan is too large for one tile: the screen may leave out the last devices. Untick what you do not need, or split the home into two plans.',
@@ -53,7 +53,7 @@ const WORDS = {
     s3: '3. Herunterladen', s3p: 'Wenn du magst, wähle bis zu sechs Werte, die über dem Grundriss stehen.', value: 'Wert', label: 'Beschriftung', icon: 'Icon', make: 'Bild und Sensor erstellen', noRooms: 'Lege zuerst einen Raum an.', dlPng: 'Bild', dlYaml: 'Sensor', badId: id => `Das ist keine Entität: ${id}`, no3d: 'Dieser Browser kann nicht in 3D zeichnen. Nimm ein eigenes Bild oder einen anderen Browser.',
     steps: s => ['Beide Dateien speichern. <code>floorplan.png</code> nach <code>/config/www/</code> und <code>tessera_floor_plan.yaml</code> nach <code>/config/packages/</code> legen. Fehlende Ordner anlegen.', 'Nur beim ersten Mal in die <code>configuration.yaml</code> eintragen (gibt es <code>homeassistant:</code> schon, nur die zweite Zeile darunter):<pre>homeassistant:\n  packages: !include_dir_named packages</pre>', 'Home Assistant neu starten.', `In Tessera das Plugin hinzufügen, <b>Grundriss</b> auf eine eigene Seite legen, <code>sensor.tessera_floor_plan</code> wählen und die Form des Bildes auf <b>${s} %</b> stellen.`],
     privacy: 'Alles passiert in deinem Browser. Was du einträgst, verlässt diese Seite nicht.',
-    windows: 'Fenster und Türen', plate: 'Schild im Bild', plates: { '': 'Temperatur und Icons', name: 'Mit Namen', none: 'Kein Schild' }, spot: 'Schild selbst platzieren', addPart: 'Raumteil hinzufügen (Raum mit Ecke)', dropPart: 'Letzten Raumteil entfernen', part: 'Teil', choose: 'Auswählen …', here: 'In diesem Raum', all: 'Alle',
+    windows: 'Fenster und Türen', plate: 'Schild im Bild', plates: { '': 'Temperatur und Icons', name: 'Mit Namen', none: 'Kein Schild' }, spot: 'Schild selbst platzieren', form: 'Form', forms: { rect: 'Rechteck', L: 'L-Form', T: 'T-Form', U: 'U-Form', free: 'Eigene Form' }, turn: 'Drehen', formHelp: 'Zieh die runden Ecken. Ein Plus fügt dort eine Ecke ein; eine Ecke, die du auf die nächste ziehst, verschwindet.', corner: 'Ecke', addCorner: 'Hier eine Ecke einfügen', parts: 'Das Display fasst 12 Raumteile für alle Räume zusammen. Gib einem Raum eine einfachere Form.', dropPart: 'Letzten Raumteil entfernen', part: 'Teil', choose: 'Auswählen …', here: 'In diesem Raum', all: 'Alle',
     foot: 'Unter dem Grundriss, bis zu vier', lampsOn: 'Lampen, die an sind (Tipp öffnet alle Lampen)', people: 'Personen, bis zu vier', icons: { home: 'Haus', power: 'Leistung', energy: 'Energie', grid: 'Stromnetz', temperature: 'Temperatur', waste: 'Müll', plant: 'Pflanze', solar: 'Solar', battery: 'Batterie', lamp: 'Lampe', air: 'Luft', window: 'Fenster', heating: 'Heizung', plug: 'Steckdose' }, letter: 'Buchstabe',
     home: { title: 'Grundriss', intro: 'Dein Zuhause als Bild für ein Tessera-Display. Räume übernehmen, zurechtschieben, speichern.', s1: '1. Räume', s1p: 'Deine Bereiche kommen mit Lampen, Thermostaten, Sensoren und Steckdosen. Erneutes Übernehmen fängt den Grundriss neu an; gültig wird alles erst beim Speichern.', fetch: 'Meine Räume übernehmen', failed: 'Home Assistant hat nicht geantwortet. Versuch es noch einmal.',
       s3: '3. Speichern', make: 'Speichern', saving: 'Speichert …', menu: 'Menü', which: 'Grundriss', privacy: 'Bild und Räume bleiben in deinem Home Assistant.', noSave: why => `Nicht gespeichert: ${why}`, big: 'Gespeichert, aber der Grundriss ist zu groß für eine Kachel: Das Display lässt womöglich die letzten Geräte weg. Nimm Haken heraus, die du nicht brauchst, oder teile die Wohnung auf zwei Grundrisse auf.',
@@ -72,7 +72,7 @@ const SHAPE = 70;   // the drawn picture: 1000 x 700
 let lang = (navigator.language || 'en').startsWith('de') ? 'de' : 'en';
 let rooms = [], picked = -1, known = { values: [] }, chosen = [], foot = [], people = [], photo = null;
 const t = () => HOME ? { ...WORDS[lang], ...WORDS[lang].home } : WORDS[lang];
-const room = more => ({ name: '', area: '', type: 'empty', lights: [], sockets: [], windows: [], climates: [], temperatures: [], climate: '', temperature: '', air: '', airWhen: '', parts: [], plate: '', spot: null, ...more });
+const room = more => ({ name: '', area: '', type: 'empty', lights: [], sockets: [], windows: [], climates: [], temperatures: [], climate: '', temperature: '', air: '', airWhen: '', parts: [], form: 'rect', shape: null, plate: '', spot: null, ...more });
 
 function words() {
   document.documentElement.lang = lang;
@@ -110,6 +110,94 @@ function arrange() {
 const snap = v => Math.round(v / 2.5) * 2.5;
 
 // ---- 2: the plan ----
+// A room that is no rectangle keeps its corners in `shape`, as parts of its box from 0 to 1, each side straight across or
+// down. The screen knows rectangles alone, so `pieces` cuts the shape into as few as it can; the largest comes first.
+const FORMS = { L: [[0, 0], [0.5, 0], [0.5, 0.5], [1, 0.5], [1, 1], [0, 1]], T: [[0, 0], [1, 0], [1, 0.45], [0.7, 0.45], [0.7, 1], [0.3, 1], [0.3, 0.45], [0, 0.45]],
+  U: [[0, 0], [0.35, 0], [0.35, 0.55], [0.65, 0.55], [0.65, 0], [1, 0], [1, 1], [0, 1]] };
+const MAX_PARTS = 12;
+const corners = r => r.shape.map(([u, v]) => [r.x + u * r.w, r.y + v * r.h]);
+function slabs(points) {
+  const xs = [...new Set(points.map(p => p[0]))].sort((a, b) => a - b), out = [];
+  let last = [];
+  for (let i = 0; i + 1 < xs.length; ++i) {
+    const mid = (xs[i] + xs[i + 1]) / 2, ys = [], now = [];
+    points.forEach((p, k) => { const n = points[(k + 1) % points.length]; if ((p[0] < mid) !== (n[0] < mid)) ys.push(p[1]); });
+    ys.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < ys.length; k += 2) {
+      const same = last.find(o => o.y === ys[k] && o.y + o.h === ys[k + 1]);
+      if (same) { same.w = xs[i + 1] - same.x; now.push(same); } else if (ys[k + 1] > ys[k]) { const o = { x: xs[i], y: ys[k], w: xs[i + 1] - xs[i], h: ys[k + 1] - ys[k] }; out.push(o); now.push(o); }
+    }
+    last = now;
+  }
+  return out;
+}
+function pieces(r) {
+  if (!r.shape) return [r, ...r.parts];
+  const exact = corners(r).map(p => p.map(v => Math.round(v * 1000) / 1000)), down = slabs(exact);
+  const across = slabs(exact.map(([x, y]) => [y, x])).map(o => ({ x: o.y, y: o.x, w: o.h, h: o.w }));
+  return (across.length < down.length ? across : down).filter(o => o.w > 0.2 && o.h > 0.2).sort((a, b) => b.w * b.h - a.w * a.h);
+}
+// Takes corners in percent of the stage: the box follows them.
+function reshape(r, points) {
+  const xs = points.map(p => p[0]), ys = points.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
+  if (w < 5 || h < 5) return false;
+  const side = points.map((p, i) => [p, points[(i + 1) % points.length]]), between = (v, a, b) => v > Math.min(a, b) && v < Math.max(a, b);
+  const cross = ([a, b], [c, d]) => a[1] === b[1] && c[0] === d[0] && between(c[0], a[0], b[0]) && between(a[1], c[1], d[1]);
+  if (side.some(s => side.some(o => cross(s, o)))) return false;
+  Object.assign(r, { x, y, w, h, shape: points.map(p => [(p[0] - x) / w, (p[1] - y) / h]) });
+  return true;
+}
+// Without corners that lie on each other or in the middle of a straight side.
+function tidy(points) {
+  let p = points, n;
+  do { n = p.length; p = p.filter((c, i) => { const b = p[(i + n - 1) % n]; return c[0] !== b[0] || c[1] !== b[1]; });
+    const m = p.length, i = p.findIndex((c, k) => [0, 1].some(a => p[(k + m - 1) % m][a] === c[a] && p[(k + 1) % m][a] === c[a])); if (i >= 0) p = p.filter((_, k) => k !== i); } while (p.length < n);
+  return p;
+}
+// A corner moves, and its two neighbours with it, so that every side stays straight.
+function moveCorner(points, i, to) {
+  const n = points.length, out = points.map(p => [...p]), before = (i + n - 1) % n, after = (i + 1) % n, flat = points[i][1] === points[after][1];
+  const fix = photo ? v => Math.round(v * 2) / 2 : snap, lim = v => Math.min(100, Math.max(0, fix(v)));
+  const goal = to.map(lim), pull = [flat ? points[(after + 1) % n] : points[(before + n - 1) % n], flat ? points[(before + n - 1) % n] : points[(after + 1) % n]];
+  [0, 1].forEach(a => { [points[before], points[after], pull[a]].forEach(p => { if (p[a] !== points[i][a] && Math.abs(goal[a] - p[a]) < 1.5) goal[a] = p[a]; }); });
+  out[i] = goal; out[flat ? after : before][1] = goal[1]; out[flat ? before : after][0] = goal[0];
+  return out;
+}
+// A step in the middle of side `i`: its second half moves inwards.
+function addCorner(r, i) {
+  const p = corners(r), n = p.length, a = p[i], b = p[(i + 1) % n], c = p[(i + 2) % n], flat = a[1] === b[1], along = flat ? 0 : 1, over = 1 - along;
+  const mid = (a[along] + b[along]) / 2, deep = b[over] + (c[over] - b[over]) * 0.35, at = (u, v) => flat ? [u, v] : [v, u], out = p.map(q => [...q]);
+  out[(i + 1) % n][over] = deep; out.splice(i + 1, 0, at(mid, a[over]), at(mid, deep));
+  if (reshape(r, out)) r.form = 'free';
+}
+function grabCorner(e, r, i) {
+  e.preventDefault();
+  const box = $('stage').getBoundingClientRect(), from = corners(r).map(p => p.map(v => Math.round(v * 1000) / 1000)), sx = e.clientX, sy = e.clientY;
+  const move = m => { if (reshape(r, moveCorner(from, i, [from[i][0] + (m.clientX - sx) / box.width * 100, from[i][1] + (m.clientY - sy) / box.height * 100]))) { r.form = 'free'; draw(); } };
+  const up = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    const p = tidy(corners(r).map(q => q.map(v => Math.round(v * 1000) / 1000)));
+    if (p.length <= 4) Object.assign(r, { shape: null, form: 'rect' }); else reshape(r, p);
+    draw(); panel();
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+const SVG = (tag, set) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.entries(set).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+// What a shaped room adds to its box: the outline, the name in its largest piece and, when picked, its corners.
+function outline(r, b) {
+  const svg = SVG('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none' }), big = pieces(r)[0], name = el('span', { textContent: r.name });
+  svg.append(SVG('polygon', { points: r.shape.map(p => p.map(v => v * 100).join()).join(' ') }));
+  Object.assign(name.style, { left: (big.x - r.x) / r.w * 100 + '%', top: (big.y - r.y) / r.h * 100 + '%', width: big.w / r.w * 100 + '%' });
+  b.replaceChildren(name, svg, el('i')); b.classList.add('shaped');
+}
+function dots(r, i) {
+  if (i !== picked || !r.shape) return [];
+  const p = corners(r), dot = (kind, at, label) => { const d = el('button', { type: 'button', className: kind, ariaLabel: label, textContent: kind === 'plus' ? '+' : '' }); Object.assign(d.style, { left: at[0] + '%', top: at[1] + '%' }); return d; };
+  return [...p.map((c, k) => { const n = p[(k + 1) % p.length], d = dot('plus', [(c[0] + n[0]) / 2, (c[1] + n[1]) / 2], t().addCorner); d.onclick = () => { addCorner(r, k); draw(); panel(); }; return d; }),
+    ...p.map((c, k) => { const d = dot('dot', c, `${t().corner} ${k + 1}`); d.onpointerdown = e => grabCorner(e, r, k);
+      d.onkeydown = e => { const m = { ArrowLeft: [-2.5, 0], ArrowRight: [2.5, 0], ArrowUp: [0, -2.5], ArrowDown: [0, 2.5] }[e.key]; if (!m) return; e.preventDefault();
+        if (reshape(r, moveCorner(corners(r), k, [c[0] + m[0], c[1] + m[1]]))) { r.form = 'free'; draw(); $('stage').querySelectorAll('.dot')[k].focus(); } }; return d; })];
+}
 const boxes = new Map();   // the box on the stage of each room, part and label
 function seat(o) { Object.assign(boxes.get(o).style, { left: o.x + '%', top: o.y + '%', ...(o.w ? { width: o.w + '%', height: o.h + '%' } : {}) }); }
 function draw() {
@@ -118,9 +206,9 @@ function draw() {
   s.style.backgroundImage = photo ? `url(${photo.url})` : '';
   s.classList.toggle('photo', !!photo);
   boxes.clear();
-  s.replaceChildren(...rooms.flatMap((r, i) => [r, ...r.parts, ...(r.spot && r.plate !== 'none' && i === picked ? [r.spot] : [])].map(o => {
+  s.replaceChildren(...rooms.flatMap((r, i) => [r, ...(r.shape ? [] : r.parts), ...(r.spot && r.plate !== 'none' && i === picked ? [r.spot] : [])].map(o => {
     const spot = o === r.spot, b = el('button', { type: 'button', className: spot ? 'spot' : 'room' + (i === picked ? ' sel' : ''), textContent: spot ? '°C' : o === r ? r.name : `${r.name} (${t().part})` });
-    if (spot) b.ariaLabel = t().plate; else b.append(el('i'));
+    if (spot) b.ariaLabel = t().plate; else if (o === r && r.shape) outline(r, b); else b.append(el('i'));
     boxes.set(o, b); seat(o);
     b.onpointerdown = e => grab(e, i, o, e.target.tagName === 'I');
     b.onclick = () => { if (picked !== i) { picked = i; draw(); panel(); } };
@@ -130,7 +218,7 @@ function draw() {
       e.preventDefault(); shift(r, o, start(r, o), d[0], d[1], e.shiftKey && !spot); boxes.get(o).focus();
     };
     return b;
-  })));
+  })), ...rooms.flatMap(dots));
 }
 function place(r, to) {
   const fix = photo ? v => Math.round(v * 2) / 2 : snap, w = r.w || 0, h = r.h || 0;
@@ -138,11 +226,12 @@ function place(r, to) {
   else { r.x = Math.min(100 - w, Math.max(0, fix(to.x))); r.y = Math.min(100 - h, Math.max(0, fix(to.y))); }
 }
 // A room takes its parts and its label along; a part and a label move alone.
-const start = (r, o) => (o === r ? [r, ...r.parts, ...(r.spot ? [r.spot] : [])] : [o]).map(p => [p, { ...p }]);
+const start = (r, o) => (o === r ? [r, ...(r.shape ? [] : r.parts), ...(r.spot ? [r.spot] : [])] : [o]).map(p => [p, { ...p }]);
 function shift(r, o, from, dx, dy, corner) {
   if (corner) { const f = from[0][1]; place(o, { w: f.w + dx, h: f.h + dy }); }
   else from.forEach(([p, f]) => place(p, { x: f.x + dx, y: f.y + dy }));
   from.forEach(([p]) => { if (boxes.has(p)) seat(p); });
+  if (r.shape) { $('stage').querySelectorAll('.dot,.plus').forEach(d => d.remove()); $('stage').append(...dots(r, rooms.indexOf(r))); }
 }
 function grab(e, i, o, corner) {
   e.preventDefault();
@@ -197,14 +286,19 @@ function panel() {
   name.oninput = () => { r.name = name.value; const b = boxes.get(r); if (b) b.firstChild.textContent = r.name || ' '; };
   const when = el('input', { value: r.airWhen }); when.oninput = () => { r.airWhen = when.value.trim(); };
   const spot = el('input', { type: 'checkbox', checked: !!r.spot }); spot.onchange = () => { r.spot = spot.checked ? { x: snap(r.x + r.w / 2), y: snap(r.y + r.h / 2) } : null; draw(); };
-  const parts = el('div', { className: 'row' }, key(t().addPart, () => r.parts.push({ x: Math.min(90, r.x + r.w), y: Math.min(90, r.y), w: 10, h: 10 })));
-  if (r.parts.length) parts.append(key(t().dropPart, () => r.parts.pop()));
-  p.replaceChildren(...field(t().name, name), ...(photo ? [] : field(t().type, pickWord(t().types, r.type, v => { r.type = v; }))), ...ticks(t().lights, r.lights, 'light', 'lamp'),
+  const { free, ...ready } = t().forms, form = pickWord(r.form === 'free' ? { ...ready, free } : ready, r.form, v => {
+    if (v === 'free') return;
+    Object.assign(r, { form: v, shape: v === 'rect' ? null : FORMS[v].map(p => [...p]), parts: [] }); draw(); panel();
+  });
+  const parts = el('div', { className: 'row' });
+  if (r.shape) parts.append(key(t().turn, () => { r.shape = r.shape.map(([u, v]) => [1 - v, u]); }), el('small', { textContent: t().formHelp }));
+  if (!r.shape && r.parts.length) parts.append(key(t().dropPart, () => r.parts.pop()));
+  p.replaceChildren(...field(t().name, name), ...field(t().form, form), parts, ...(photo ? [] : field(t().type, pickWord(t().types, r.type, v => { r.type = v; }))), ...ticks(t().lights, r.lights, 'light', 'lamp'),
     ...field(t().climate, entity('climate', r.climates, r.climate, v => { r.climate = v; }, 'climate.…')), ...field(t().temperature, entity('temperature', r.temperatures, r.temperature, v => { r.temperature = v; }, 'sensor.…')),
     ...ticks(t().windows, r.windows, 'binary_sensor', 'window'), ...ticks(t().sockets, r.sockets, 'switch', 'lamp'),
     ...field(t().air, entity('air', [], r.air, v => { r.air = v; }, 'binary_sensor.…')), ...field(t().airWhen, when),
     ...field(t().plate, pickWord(t().plates, r.plate, v => { r.plate = v; draw(); })), el('label', { className: 'tick' }, spot, el('span', { textContent: t().spot })),
-    parts, el('div', { className: 'row' }, key(t().remove, () => { rooms.splice(picked, 1); picked = -1; })));
+    el('div', { className: 'row' }, key(t().remove, () => { rooms.splice(picked, 1); picked = -1; })));
 }
 // The values above the plan and under it, and the people: a row for each, and an empty one to start the next.
 function values() {
@@ -243,7 +337,7 @@ function picture() {
   const paint = c => new T.MeshStandardMaterial({ color: new T.Color(c).convertSRGBToLinear(), roughness: 0.85 });
   const box = (x, z, w, l, h, c, y = 0) => { const m = new T.Mesh(new T.BoxGeometry(w, h, l), paint(c)); m.position.set(x + w / 2, y + h / 2, z + l / 2); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   // Every room with its parts; only the room itself is furnished.
-  const R = rooms.flatMap((r, i) => [r, ...r.parts].map(o => ({ room: i, type: r.type, bare: o !== r, x0: o.x * 0.12, z0: o.y * 0.08, x1: (o.x + o.w) * 0.12, z1: (o.y + o.h) * 0.08 })));
+  const R = rooms.flatMap((r, i) => pieces(r).map((o, k) => ({ room: i, type: r.type, bare: k > 0, x0: o.x * 0.12, z0: o.y * 0.08, x1: (o.x + o.w) * 0.12, z1: (o.y + o.h) * 0.08 })));
   const x0 = Math.min(...R.map(o => o.x0)), x1 = Math.max(...R.map(o => o.x1)), z0 = Math.min(...R.map(o => o.z0)), z1 = Math.max(...R.map(o => o.z1)), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   scene.add(new T.HemisphereLight(0xdfe8ff, 0x40382c, 0.45));
   const sun = new T.DirectionalLight(0xfff1dc, 0.75); sun.position.set(cx - 6, 12, cz - 7); sun.target.position.set(cx, 0, cz); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -370,8 +464,9 @@ async function make() {
   say(''); $('done').hidden = true;
   if (!rooms.length) return say(t().noRooms);
   const bad = wrong(); if (bad) return say(t().badId(bad));
+  if (rooms.reduce((n, r) => n + pieces(r).length - 1, 0) > MAX_PARTS) return say(t().parts);
   let canvas, places;
-  if (photo) { canvas = photo.canvas; const at = o => [o.x, o.y, o.w, o.h]; places = rooms.map(r => ({ at: at(r), more: r.parts.map(at), spot: r.spot && [r.spot.x, r.spot.y] })); }
+  if (photo) { canvas = photo.canvas; const at = o => [o.x, o.y, o.w, o.h]; places = rooms.map(r => ({ at: at(pieces(r)[0]), more: pieces(r).slice(1).map(at), spot: r.spot && [r.spot.x, r.spot.y] })); }
   else try { ({ canvas, places } = picture()); } catch (e) { console.error(e); return say(t().no3d); }
   const shape = Math.round(canvas.height / canvas.width * 100);
   if (HOME) return keep(canvas, places, shape, say);
