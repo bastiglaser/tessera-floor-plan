@@ -51,7 +51,7 @@ class PlanTile : public tessera::Tile {
     shade_ = c.options["shade"] | 45;
     plates_ = c.options["plates"] | true;
     guide_ = c.options["guide"] | false;
-    snprintf(plugin_->timer, sizeof(plugin_->timer), "%s", c.options["touch"] | "");
+    plugin_->touch_timer(c.tile, c.options["touch"] | "");
     // Over the whole glass the picture lies behind everything; else it has its place under the head.
     ground_ = c.backdrop ? c.backdrop.room : c.parent;
     if (c.backdrop) glass_w_ = c.backdrop.width, glass_h_ = c.backdrop.height, in_x_ = c.backdrop.x, in_y_ = c.backdrop.y;
@@ -59,12 +59,8 @@ class PlanTile : public tessera::Tile {
       picture_ = ui::picture(ground_, c.backdrop ? tessera::Placeholder::NONE : tessera::Placeholder::BLOCK);
       if (c.backdrop) make_window();
     }
-    for (lv_obj_t *&s : dark_) {
-      s = ui::block(ground_, theme::INSTRUMENT);
-      lv_obj_set_style_radius(s, ui::px(6), 0);
-      lv_obj_set_style_bg_opa(s, static_cast<lv_opa_t>(shade_ * 255 / 100), 0);
-      lv_obj_add_flag(s, LV_OBJ_FLAG_HIDDEN);
-    }
+    for (lv_obj_t *&s : dark_) s = make_shade();
+    for (lv_obj_t *&s : dark_part_) s = make_shade();
     if (guide_) make_guide();
     for (Mark &m : mark_) {
       m.block = plate(c.parent, 8);
@@ -181,6 +177,20 @@ class PlanTile : public tessera::Tile {
     at.x2 = at.x1 + src->header.w - 1;
     at.y2 = at.y1 + src->header.h - 1;
     lv_draw_image(lv_event_get_layer(e), &d, &at);
+  }
+
+  lv_obj_t *make_shade() {
+    lv_obj_t *s = ui::block(ground_, theme::INSTRUMENT);
+    lv_obj_set_style_bg_opa(s, static_cast<lv_opa_t>(shade_ * 255 / 100), 0);
+    lv_obj_add_flag(s, LV_OBJ_FLAG_HIDDEN);
+    return s;
+  }
+  // The shade over one rectangle of a room. A room of more than one has square corners, so its parts meet without notches.
+  void shade(lv_obj_t *s, int room, float x, float y, float w, float h, bool round) {
+    show(s, shade_ > 0 && plan_->has_lamps(room) && !plan_->lit(room));
+    lv_obj_set_style_radius(s, round ? ui::px(6) : 0, 0);
+    lv_obj_set_pos(s, at_x(x) + in_x_, at_y(y) + in_y_);
+    lv_obj_set_size(s, box_w_ * w / 100, box_h_ * h / 100);
   }
 
   void open(int room, const std::string &title) {
@@ -335,15 +345,24 @@ class PlanTile : public tessera::Tile {
     }
     for (int i = 0; i < MAX_ROOMS; ++i) {
       const bool there = i < plan_->rooms;
-      show(dark_[i], there && shade_ > 0 && plan_->has_lamps(i) && !plan_->lit(i));
       const bool plated = there && plates_ && plan_->room[i].named != 0;
       show(mark_[i].block, plated);
       mark_[i].w = 0;
-      if (!there) continue;
+      if (!there) {
+        show(dark_[i], false);
+        continue;
+      }
       const Room &r = plan_->room[i];
-      lv_obj_set_pos(dark_[i], at_x(r.x) + in_x_, at_y(r.y) + in_y_);
-      lv_obj_set_size(dark_[i], box_w_ * r.w / 100, box_h_ * r.h / 100);
+      shade(dark_[i], i, r.x, r.y, r.w, r.h, !plan_->has_parts(i));
       if (plated) paint_mark(mark_[i], r);
+    }
+    for (int i = 0; i < MAX_PARTS; ++i) {
+      if (i >= plan_->parts) {
+        show(dark_part_[i], false);
+        continue;
+      }
+      const Part &p = plan_->part[i];
+      shade(dark_part_[i], p.room, p.x, p.y, p.w, p.h, false);
     }
   }
 
@@ -420,7 +439,7 @@ class PlanTile : public tessera::Tile {
   Foot foot_[MAX_FOOT];
   Face face_[MAX_PEOPLE];
   bool plates_ = true, guide_ = false;
-  lv_obj_t *parent_ = nullptr, *ground_ = nullptr, *picture_ = nullptr, *word_ = nullptr, *dark_[MAX_ROOMS] = {}, *line_[18] = {}, *number_[18] = {};
+  lv_obj_t *parent_ = nullptr, *ground_ = nullptr, *picture_ = nullptr, *word_ = nullptr, *dark_[MAX_ROOMS] = {}, *dark_part_[MAX_PARTS] = {}, *line_[18] = {}, *number_[18] = {};
   Mark mark_[MAX_ROOMS];
   Chip chip_[MAX_VALUES];
 };
@@ -527,11 +546,8 @@ class RoomCard : public tessera::Card {
       }
       JsonDocument doc;
       JsonArray list = doc["entity_id"].to<JsonArray>();
-      for (int n = 0; n < keys_; ++n)
-        if (key_[n].device != ALL_OFF) {
-          const Device &d = plan_->device[key_[n].device];
-          if (d.lamp && d.on) list.add(d.entity);
-        }
+      for (int n = 0; n < plan_->devices; ++n)   // also the lamps the card has no key left for
+        if (plan_->lamp_on(n, room_ == FloorPlan::ALL_LAMPS ? -1 : room_)) list.add(plan_->device[n].entity);
       if (list.size()) tessera::action("homeassistant.turn_off", "", doc.as<JsonVariantConst>());
       return;
     }
@@ -632,15 +648,28 @@ void FloorPlan::read(Plan &plan, JsonObjectConst data) {
   plan.version++;
 }
 
+// The tiles are made when their page is first shown, so the timer is kept in flash: a touch counts right after a
+// restart. Only the tile that named it can take it back, not another plan tile without one.
+void FloorPlan::touch_timer(int tile, const char *name) {
+  if (!name[0] && (tile != touch_.tile || !touch_.timer[0])) return;
+  if (tile == touch_.tile && !strncmp(touch_.timer, name, sizeof(touch_.timer) - 1)) return;
+  touch_.tile = tile;
+  snprintf(touch_.timer, sizeof(touch_.timer), "%s", name);
+  kept_.save(&touch_);
+}
+
 // Once in a while is enough: the timer starts again with each, and a finger that types is one.
 void FloorPlan::on_press() {
   const uint32_t now = millis();
-  if (!timer[0] || (pressed_ && now - pressed_ < 3000)) return;
+  if (!touch_.timer[0] || (pressed_ && now - pressed_ < 3000)) return;
   pressed_ = now;
-  tessera::action("timer.start", timer);
+  tessera::action("timer.start", touch_.timer);
 }
 
 void FloorPlan::setup() {
+  kept_ = global_preferences->make_preference<Touch>(0x464C5054);   // "FLPT"
+  if (!kept_.load(&touch_)) touch_ = Touch{};
+  touch_.timer[sizeof(touch_.timer) - 1] = 0;
   add_tile("plan", [this]() { return new PlanTile(this); });
   add_card("room", [this]() { return new RoomCard(this); });
 }

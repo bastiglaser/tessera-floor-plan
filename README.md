@@ -68,7 +68,7 @@ Each room is one block in `rooms`. Only `name` and `at` are needed; leave out wh
 | `air` | Something that says airing helps: `on`, or a text with `air_when` in it | `'binary_sensor.kitchen_air_it'` |
 | `air_when` | The word in a text sensor that means yes | `'Open the window'` |
 | `lights` | Name and entity of each lamp: `light`, `switch`, `input_boolean` or `fan` | `{'Ceiling': 'light.kitchen'}` |
-| `more` | Further parts of a room that is no rectangle, each as `at` | `[[40, 30, 10, 25]]` |
+| `more` | Further parts of a room that is no rectangle, each as `at`, without overlap | `[[40, 30, 10, 25]]` |
 | `plate_at` | The middle of the room's plate, when it should not stand in the middle of the room | `[35, 58]` |
 | `plate` | `'name'`: the name stands beside the temperature. `'none'`: no plate | `'name'` |
 | `sockets` | The same for what is no lamp. They do not count for the dark of a room | `{'Coffee machine': 'switch.coffee'}` |

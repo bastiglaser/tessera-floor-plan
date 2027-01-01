@@ -1,5 +1,6 @@
 #pragma once
 #include "esphome/core/component.h"
+#include "esphome/core/preferences.h"
 #include "esphome/components/smart_display/plugin_api.h"
 #include "plan.h"
 
@@ -22,13 +23,18 @@ class FloorPlan : public Component, public tessera::Plugin {
 
   // A finger on the screen starts this timer of Home Assistant, so what turns its pages by itself can wait.
   void on_press() override;
-  char timer[49] = "";
+  void touch_timer(int tile, const char *name);   // the setting of a plan tile
 
  private:
   static constexpr int MAX_PLANS = 4;
   Plan *plan_[MAX_PLANS] = {};
   int tile_[MAX_PLANS] = {};
   uint32_t pressed_ = 0;
+  struct Touch {
+    int32_t tile = -1;
+    char timer[49] = "";
+  } touch_;
+  ESPPreferenceObject kept_;
 };
 
 }  // namespace esphome::floor_plan

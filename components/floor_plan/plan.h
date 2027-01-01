@@ -199,6 +199,17 @@ struct Plan {
     return false;
   }
 
+  // Whether device `i` is a lamp that is on, in room `r` or, below 0, anywhere.
+  bool lamp_on(int i, int r) const {
+    const Device &d = device[i];
+    return d.lamp && d.on && d.entity[0] && (r < 0 || d.room == r);
+  }
+  bool has_parts(int r) const {
+    for (int i = 0; i < parts; ++i)
+      if (part[i].room == r) return true;
+    return false;
+  }
+
   static bool known(const std::string &state) { return !state.empty() && state != "unavailable" && state != "unknown" && state != "None"; }
   static float number(const std::string &s) {
     char *end = nullptr;

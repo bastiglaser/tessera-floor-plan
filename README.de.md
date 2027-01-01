@@ -68,7 +68,7 @@ Ein Raum ist ein Block in `rooms`. Nur `name` und `at` sind nötig; was ein Raum
 | `air` | Sagt, ob Lüften hilft: `on` oder ein Text, in dem `air_when` vorkommt | `'sensor.lueftungsempfehlung'` |
 | `air_when` | Das Wort im Text, das Ja bedeutet. Groß und klein zählen | `'Lüften'` |
 | `lights` | Name und Entität jeder Lampe: `light`, `switch`, `input_boolean` oder `fan` | `{'Decke': 'light.kueche'}` |
-| `more` | Weitere Teile eines Raums, der kein Rechteck ist, jeweils wie `at` | `[[40, 30, 10, 25]]` |
+| `more` | Weitere Teile eines Raums, der kein Rechteck ist, jeweils wie `at`, ohne Überlappung | `[[40, 30, 10, 25]]` |
 | `plate_at` | Mitte des Schilds, wenn es nicht in der Raummitte stehen soll | `[35, 58]` |
 | `plate` | `'name'`: Name neben der Temperatur. `'none'`: kein Schild | `'name'` |
 | `sockets` | Dasselbe für alles, was keine Lampe ist. Zählt nicht für den dunklen Raum | `{'Kaffeemaschine': 'switch.kaffee'}` |
