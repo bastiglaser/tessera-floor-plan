@@ -142,5 +142,6 @@ Für alle Displays mit PSRAM; das CYD hat zu wenig Speicher. Geprüft auf Tesser
 
 ## Datenschutz
 
-Alles bleibt zwischen Home Assistant und deinem Display, ohne Dienst im Internet. Dateien in `/config/www/` kann jeder ohne Anmeldung öffnen, der dein
+Alles bleibt zwischen Home Assistant und deinem Display, ohne Dienst im Internet. Das Bild der Integration gibt nur Home
+Assistant selbst heraus. Bei der Einrichtung von Hand gilt: Dateien in `/config/www/` kann jeder ohne Anmeldung öffnen, der dein
 Home Assistant erreicht und den Namen kennt. Zeig im Bild also nur, was auch ein Gast sehen darf.
