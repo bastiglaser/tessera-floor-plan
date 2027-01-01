@@ -15,17 +15,26 @@ darker. A tap on a room opens its thermostat, its lamps and its sockets.
 
 The picture is a picture: it does not turn or zoom.
 
-## Set up in three steps
+## Set up
 
-The **[set-up page](https://bastiglaser.github.io/tessera-floor-plan/)** does the work in your browser, on a phone too. It draws the 3D picture for you, so you need none of your own.
+Everything is set with the mouse or a finger: no file to edit, no YAML. Two parts belong together: the integration in Home Assistant holds your
+rooms and the picture, the plugin in Tessera shows them.
 
-1. **Get your rooms.** Copy the question from the page into Home Assistant's template editor and the answer back. Your areas come with their lamps,
-   thermostats, sensors and sockets.
-2. **Put the rooms in place.** Drag them where they belong. Tap one to choose what it shows.
-3. **Download.** You get the picture and the sensor, and the page says where the two files go.
+1. **The integration.** You need [HACS](https://hacs.xyz). [Open this repository in HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=bastiglaser&repository=tessera-floor-plan&category=integration), choose **Download** and restart Home Assistant
+   when it asks. (By hand: HACS > the three dots > **Custom repositories**, this repository's address, type Integration.)
+2. **Add it.** [Add Tessera Floor Plan](https://my.home-assistant.io/redirect/config_flow_start/?domain=tessera_floor_plan), or Settings > Devices & services > Add integration. Give the plan a name.
+3. **Your rooms.** Open **Floor plan** in the sidebar (administrators see it). Your areas are there with their lamps, thermostats, sensors and sockets.
+   Drag them where they belong, tap one to choose what it shows, and press **Save**. The page draws the 3D picture, or takes one of your own.
+4. **The tile.** In Tessera open **Plugins** and add Floor plan to your screen; the screen builds once. Then place **Floor plan** on a page of its
+   own in **Layout**, set its size to the whole page and choose the sensor the set-up page names, such as `sensor.floor_plan`.
 
-Then add the plugin in Tessera, place **Floor plan** on a page of its own and choose `sensor.tessera_floor_plan`. What you enter on the page never
-leaves your browser. The page is also in this repository: download it and open `docs/index.html`.
+Change something later on the same page and save: the screen follows, without a build. For another floor add the integration once more. The plans and
+pictures are part of Home Assistant's backups. Needs Home Assistant 2026.2 or later.
+
+## Set up by hand
+
+Only for those who would rather write YAML, or have no HACS. The [set-up page on the web](https://bastiglaser.github.io/tessera-floor-plan/) writes the
+file and draws the picture for you in the browser; the steps below do it all by hand.
 
 ## Set up by hand
 
@@ -137,7 +146,8 @@ Guition 4-inch (480 x 480) and the Waveshare 7-inch (800 x 480).
 
 ## Privacy
 
-Everything stays between Home Assistant and your screen. The plugin uses no service on the internet. Files in `/config/www/` can be opened without
+Everything stays between Home Assistant and your screen. The plugin uses no service on the internet. The integration keeps the picture where only
+Home Assistant serves it. Set up by hand: files in `/config/www/` can be opened without
 signing in by anyone who can reach your Home Assistant and knows their name, so put nothing in the picture you would not show a guest.
 
 ## Made by

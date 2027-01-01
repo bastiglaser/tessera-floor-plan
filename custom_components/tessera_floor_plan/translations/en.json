@@ -1,0 +1,12 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a floor plan",
+        "description": "Give the plan a name. Then open **Floor plan** in the sidebar: your rooms, the picture and the values are set there. A home of several floors has a plan for each.",
+        "data": { "name": "Name" }
+      }
+    }
+  },
+  "entity": { "image": { "picture": { "name": "Picture" } } }
+}

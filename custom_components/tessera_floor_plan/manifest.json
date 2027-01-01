@@ -1,0 +1,12 @@
+{
+  "domain": "tessera_floor_plan",
+  "name": "Tessera Floor Plan",
+  "codeowners": ["@bastiglaser"],
+  "config_flow": true,
+  "dependencies": ["http", "image", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/bastiglaser/tessera-floor-plan",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/bastiglaser/tessera-floor-plan/issues",
+  "version": "1.1.0"
+}

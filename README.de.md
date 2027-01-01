@@ -15,17 +15,28 @@ Ein Tipp auf einen Raum öffnet Thermostat, Lampen und Steckdosen.
 
 Das Bild ist ein festes Bild: Es lässt sich nicht drehen oder zoomen.
 
-## Einrichten in drei Schritten
+## Einrichten
 
-Die **[Einrichtungsseite](https://bastiglaser.github.io/tessera-floor-plan/)** erledigt die Arbeit im Browser, auch am Handy. Sie zeichnet dir das 3D-Bild, du brauchst also kein eigenes.
+Alles geht mit Maus oder Finger: keine Datei bearbeiten, kein YAML. Zwei Teile gehören zusammen: Die Integration in Home Assistant hält Räume und
+Bild, das Plugin in Tessera zeigt sie.
 
-1. **Räume holen.** Die Abfrage von der Seite in den Vorlagen-Editor von Home Assistant kopieren und die Antwort zurück. Deine Bereiche kommen mit
-   Lampen, Thermostaten, Sensoren und Steckdosen.
-2. **Räume zurechtschieben.** An ihren Platz ziehen. Antippen, um auszuwählen, was ein Raum zeigt.
-3. **Herunterladen.** Du bekommst Bild und Sensor, und die Seite sagt, wohin die beiden Dateien gehören.
+1. **Integration laden.** Du brauchst [HACS](https://hacs.xyz). [Dieses Repository in HACS öffnen](https://my.home-assistant.io/redirect/hacs_repository/?owner=bastiglaser&repository=tessera-floor-plan&category=integration), **Herunterladen** wählen und Home
+   Assistant neu starten, wenn es darum bittet. (Von Hand: HACS > drei Punkte > **Benutzerdefinierte Repositories**, Adresse dieses Repositorys, Typ
+   Integration.)
+2. **Hinzufügen.** [Tessera Floor Plan hinzufügen](https://my.home-assistant.io/redirect/config_flow_start/?domain=tessera_floor_plan) oder Einstellungen > Geräte & Dienste > Integration hinzufügen. Dem Grundriss einen Namen geben.
+3. **Räume.** In der Seitenleiste **Grundriss** öffnen (sichtbar für Administratoren). Deine Bereiche sind mit Lampen, Thermostaten, Sensoren und
+   Steckdosen schon da. An ihren Platz ziehen, antippen, um auszuwählen, was ein Raum zeigt, und **Speichern**. Das 3D-Bild zeichnet die Seite, oder
+   du nimmst ein eigenes.
+4. **Kachel.** In Tessera unter **Plugins** „Grundriss“ zum Display hinzufügen; es baut einmal neu. Dann im **Layout** **Grundriss** auf eine eigene
+   Seite legen, als Größe die ganze Seite einstellen und den Sensor wählen, den die Einrichtungsseite nennt, etwa `sensor.grundriss`.
 
-Danach in Tessera das Plugin hinzufügen, **Grundriss** auf eine eigene Seite legen und `sensor.tessera_floor_plan` wählen. Was du auf der Seite
-einträgst, verlässt deinen Browser nicht. Die Seite liegt auch in diesem Repository: herunterladen und `docs/index.html` öffnen.
+Spätere Änderungen machst du auf derselben Seite: Speichern genügt, das Display folgt ohne neuen Bau. Für eine weitere Etage fügst du die Integration
+noch einmal hinzu. Pläne und Bilder sind in den Backups von Home Assistant enthalten. Nötig ist Home Assistant 2026.2 oder neuer.
+
+## Einrichten von Hand
+
+Nur für alle, die lieber YAML schreiben oder kein HACS haben. Die [Einrichtungsseite im Web](https://bastiglaser.github.io/tessera-floor-plan/) schreibt
+die Datei und zeichnet das Bild im Browser; die Schritte hier machen alles von Hand.
 
 ## Einrichten von Hand
 
