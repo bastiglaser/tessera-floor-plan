@@ -25,7 +25,7 @@ Bild, das Plugin in Tessera zeigt sie.
    `bastiglaser/tessera-floor-plan`.) Vor Home Assistant 2026.11 öffnet derselbe Link [HACS](https://hacs.xyz), das der Marketplace abgelöst hat.
 2. **Hinzufügen.** [Tessera Floor Plan hinzufügen](https://my.home-assistant.io/redirect/config_flow_start/?domain=tessera_floor_plan) oder Einstellungen > Geräte & Dienste > Integration hinzufügen. Dem Grundriss einen Namen geben.
 3. **Räume.** In der Seitenleiste **Grundriss** öffnen (sichtbar für Administratoren). Deine Bereiche sind mit Lampen, Thermostaten, Sensoren und
-   Steckdosen schon da. An ihren Platz ziehen, antippen, um auszuwählen, was ein Raum zeigt, und **Speichern**. Das 3D-Bild zeichnet die Seite, oder
+   Steckdosen schon da. An ihren Platz ziehen, antippen, um auszuwählen, was ein Raum zeigt und welche Form er hat (L, T, U oder eigene), und **Speichern**. Das 3D-Bild zeichnet die Seite, oder
    du nimmst ein eigenes.
 4. **Kachel.** In Tessera unter **Plugins** „Grundriss“ zum Display hinzufügen; es baut einmal neu. Dann im **Layout** **Grundriss** auf eine eigene
    Seite legen, als Größe die ganze Seite einstellen und den Sensor wählen, den die Einrichtungsseite nennt, etwa `sensor.grundriss`.

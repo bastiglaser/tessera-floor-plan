@@ -25,7 +25,7 @@ rooms and the picture, the plugin in Tessera shows them.
    Before Home Assistant 2026.11 the same link opens [HACS](https://hacs.xyz), which the Marketplace has replaced since.
 2. **Add it.** [Add Tessera Floor Plan](https://my.home-assistant.io/redirect/config_flow_start/?domain=tessera_floor_plan), or Settings > Devices & services > Add integration. Give the plan a name.
 3. **Your rooms.** Open **Floor plan** in the sidebar (administrators see it). Your areas are there with their lamps, thermostats, sensors and sockets.
-   Drag them where they belong, tap one to choose what it shows, and press **Save**. The page draws the 3D picture, or takes one of your own.
+   Drag them where they belong, tap one to choose what it shows and its shape (L, T, U or your own), and press **Save**. The page draws the 3D picture, or takes one of your own.
 4. **The tile.** In Tessera open **Plugins** and add Floor plan to your screen; the screen builds once. Then place **Floor plan** on a page of its
    own in **Layout**, set its size to the whole page and choose the sensor the set-up page names, such as `sensor.floor_plan`.
 
