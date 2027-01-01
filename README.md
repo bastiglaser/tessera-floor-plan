@@ -1,0 +1,115 @@
+# Floor plan
+
+Your home as a picture on a [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) screen, in 3D or flat. Each room shows
+its temperature and, as icons, whether it heats, whether airing helps and whether a window is open. A room whose lamps are all off gets
+darker. A tap on a room opens its thermostat, its lamps and its sockets.
+
+![The plan, a room and the grid on a 4-inch screen](docs/guition.png)
+
+| On the plan | Means |
+|---|---|
+| Flame, orange / grey | The room heats / the heating rests |
+| Wind, blue / grey | Airing helps / it does not |
+| Window, orange | A window is open |
+| A darker room | All its lamps are off |
+
+The picture is a picture: it does not turn or zoom.
+
+## Set up
+
+You need four things: the plugin, a picture, one file and one sensor. To see it work first, take the example picture
+[`examples/floorplan.png`](examples/floorplan.png) and come back for your own later.
+
+**1. The plugin.** In Tessera open **Plugins** and add Floor plan to your screen. The screen builds once.
+
+**2. The picture.** Save a PNG or JPEG of your home as `/config/www/floorplan.png` (make the folder `www` if it is not there, and restart
+Home Assistant once after that). About 1000 x 700 is plenty. Make it with all lamps on: the plugin darkens the rooms itself. Some ways to one:
+
+- [Sweet Home 3D](https://www.sweethome3d.com) (free): draw your rooms, look at them from above in the 3D view and choose **3D view > Create photo**.
+- A screenshot of a 3D dashboard or a floor plan you already have.
+- A photo of a drawing on paper.
+
+**3. The macro.** Copy [`examples/tessera_floor_plan.jinja`](examples/tessera_floor_plan.jinja) to `/config/custom_templates/`. Then run the action
+`homeassistant.reload_custom_templates`, or restart Home Assistant.
+
+**4. The sensor.** Copy [`examples/floor_plan.yaml`](examples/floor_plan.yaml) into your `configuration.yaml`, put your own rooms in it (below), check
+the configuration and restart. Home Assistant then has `sensor.tessera_floor_plan`.
+
+**5. The tile.** In Tessera's **Layout**, place **Floor plan** from the library's Plugins group on a page of its own, choose the sensor and set its
+size to the whole page.
+
+**6. Where your rooms are.** Turn on **Show the grid** in the tile's settings. Lines stand every 10 percent of the picture. Read off each room's
+left edge, top edge, width and height, write them as `at` in the sensor, and turn the grid off again.
+
+## The rooms
+
+Each room is one block in `rooms`. Only `name` and `at` are needed; leave out what a room does not have.
+
+| Key | What | Example |
+|---|---|---|
+| `name` | The title of the room's card | `'Kitchen'` |
+| `at` | Left, top, width, height, in percent of the picture | `[12, 19, 25, 28]` |
+| `temperature` | A temperature sensor. Without it the thermostat's own is used | `'sensor.kitchen_temperature'` |
+| `climate` | The thermostat: the flame, and its - and + on the card | `'climate.kitchen'` |
+| `heater` | A switch or sensor that is `on` while a heater without a thermostat runs: the flame alone | `'switch.porch_heater'` |
+| `window` | A window sensor, or a list of them | `['binary_sensor.window_left', 'binary_sensor.window_right']` |
+| `air` | Something that says airing helps: `on`, or a text with `air_when` in it | `'binary_sensor.kitchen_air_it'` |
+| `air_when` | The word in a text sensor that means yes | `'Open the window'` |
+| `lights` | Name and entity of each lamp: `light`, `switch`, `input_boolean` or `fan` | `{'Ceiling': 'light.kitchen'}` |
+| `sockets` | The same for what is no lamp. They do not count for the dark of a room | `{'Coffee machine': 'switch.coffee'}` |
+
+Everything under `lights` and `sockets` can be switched with one tap and no question. Leave out what must stay on, such as a freezer or a router.
+
+## The values over the plan
+
+Up to six, each a block in `values`.
+
+| Key | What |
+|---|---|
+| `label`, `value` | The small and the large text, up to 16 letters each. Any template works for `value` |
+| `icon` | `home`, `power`, `energy`, `grid`, `temperature`, `waste`, `plant`, `solar`, `battery`, `lamp`, `air`, `window`, `heating` or `plug` |
+| `tone` | The icon's colour: `0` quiet, `1` the screen's accent, `2` busy, `3` alert, `4` good |
+
+## The tile's settings
+
+| Setting | What |
+|---|---|
+| Shape of the picture | Its height as a part of its width: 70 for 1000 x 700. Wrong, and an edge of the picture is cut off and the rooms sit beside their place |
+| Shade over dark rooms | How dark a room gets while its lamps are off; 0 for no shade |
+| Show temperature and icons | Off shows the picture alone; a tap still opens a room |
+| Show the grid | The lines for step 6 |
+
+## Good to know
+
+- **Limits.** 12 rooms, 32 lamps and sockets, 14 keys on one room's card, 6 values. Tessera gives a tile about 2.6 KB, so long entity ids and
+  many devices fill it sooner; what does not fit is missing at the end of the list. An entity id may be up to 47 letters.
+- **Another picture at night.** `picture` in the sensor may be a template:
+  `picture: "{{ '/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else '/local/floorplan.png' }}"`.
+- **A changed picture under the same name** can take a while to show. Add `?v=2` to its address, or give the file a new name.
+- **More floors.** Make a second sensor with its own picture and a second tile, up to four on a screen.
+- **The database.** The plan changes with every value in it. The example keeps it out of the recorder; if you have a `recorder:` already, add the
+  sensor to its `exclude`.
+
+## When it does not work
+
+| You see | Do |
+|---|---|
+| "Choose the floor plan's sensor" | Choose the sensor in the tile's settings |
+| "The sensor has no rooms yet" | Look at `sensor.tessera_floor_plan` in Developer tools > States. Its `plan` must be a list. An error about `tessera_floor_plan.jinja`: step 3 |
+| A grey block instead of the picture | Open `http://<your Home Assistant>:8123/local/floorplan.png` in a browser. Nothing there: step 2 |
+| A room opens beside its place | Set the shape of the picture first, then read the rooms off the grid again |
+| A lamp does not switch | The name of its entity in the sensor is wrong, or it is unavailable: its key is grey |
+
+## Screens
+
+For every screen with PSRAM; the CYD has too little memory. Tried on Tessera's own bench, which runs the real firmware on a computer: the
+Guition 4-inch (480 x 480) and the Waveshare 7-inch (800 x 480).
+
+## Privacy
+
+Everything stays between Home Assistant and your screen. The plugin uses no service on the internet. Files in `/config/www/` can be opened without
+signing in by anyone who can reach your Home Assistant and knows their name, so put nothing in the picture you would not show a guest.
+
+## Made by
+
+[bastiglaser](https://github.com/bastiglaser), with the help of AI. MIT licence.

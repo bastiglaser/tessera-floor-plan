@@ -1,0 +1,43 @@
+# The sensor the plugin "Floor plan" shows. Put this in configuration.yaml (with an existing `template:` key, add the
+# `- sensor:` part under it) and change the rooms to yours. README.md explains every line.
+template:
+  - sensor:
+      - name: Tessera floor plan
+        unique_id: tessera_floor_plan
+        icon: mdi:floor-plan
+        state: "ok"
+        # The picture: a file in /config/www/. It may be a template, such as another picture at night.
+        picture: /local/floorplan.png
+        attributes:
+          plan: >
+            {% from 'tessera_floor_plan.jinja' import plan %}
+            {{ plan(
+              rooms=[
+                {
+                  'name': 'Kitchen',
+                  'at': [12, 19, 25, 28],
+                  'temperature': 'sensor.kitchen_temperature',
+                  'climate': 'climate.kitchen',
+                  'window': 'binary_sensor.kitchen_window',
+                  'lights': {'Ceiling': 'light.kitchen', 'Worktop': 'light.worktop'},
+                  'sockets': {'Coffee machine': 'switch.coffee_machine'}
+                },
+                {
+                  'name': 'Bathroom',
+                  'at': [38, 19, 16, 28],
+                  'temperature': 'sensor.bathroom_temperature',
+                  'air': 'binary_sensor.bathroom_air_it',
+                  'lights': {'Bathroom': 'light.bathroom'}
+                }
+              ],
+              values=[
+                {'icon': 'power', 'tone': 1, 'label': 'House now', 'value': states('sensor.house_power', rounded=True, with_unit=True)},
+                {'icon': 'temperature', 'label': 'Outside', 'value': states('sensor.outside_temperature', rounded=True, with_unit=True)}
+              ]
+            ) }}
+
+# The plan changes with every value in it, so keep it out of the database.
+recorder:
+  exclude:
+    entities:
+      - sensor.tessera_floor_plan

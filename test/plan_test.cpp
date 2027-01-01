@@ -1,0 +1,27 @@
+#include "../components/floor_plan/plan.h"
+using namespace esphome::floor_plan;
+int bad = 0, n = 0;
+#define OK(x) (++n, (x) ? 0 : (++bad, printf("FAILED %d: %s\n", __LINE__, #x)))
+int main() {
+  Plan p;
+  for (const char *l : {"V|power|1|House now|139 W", "T|99", "R|10|20|30|40|Kitchen | diner", "T|20.17", "W|0", "A|1", "H|heat|21|heating|5|25|0.5", "@climate.kitchen",
+                        "L|on|Ceiling", "@light.kitchen", "P|unavailable|Coffee", "@switch.coffee", "R|15|25|5|5|Pantry", "F|1", "X|1", "", "V|nope|9", "@stray.entity"}) p.line(l);
+  p.line(nullptr);
+  OK(p.rooms == 2 && p.devices == 2 && p.values == 2);
+  OK(!strcmp(p.room[0].name, "Kitchen | diner")); OK(std::fabs(p.room[0].temperature - 20.17f) < 1e-3);
+  OK(p.room[0].window == 0 && p.room[0].air == 1 && p.room[0].flame == 1); OK(!strcmp(p.room[0].heater.entity, "climate.kitchen"));
+  OK(p.room[0].heater.on && p.room[0].heater.heating && p.room[0].heater.low == 5 && p.room[0].heater.high == 25);
+  OK(p.device[0].on && p.device[0].lamp && !strcmp(p.device[0].entity, "light.kitchen")); OK(!p.device[1].there && !p.device[1].lamp && !strcmp(p.device[1].entity, "switch.coffee"));
+  OK(!strcmp(p.value[0].value, "139 W") && p.value[0].tone == 1); OK(p.room[1].flame == 1 && !p.room[1].heater.entity[0]);
+  OK(p.room_at(12, 22) == 0); OK(p.room_at(17, 27) == 1); OK(p.room_at(90, 90) == -1); OK(p.has_lamps(0) && p.lit(0) && !p.has_lamps(1));
+  p.clear(); OK(p.rooms == 0); p.line("L|on|lost"); OK(p.devices == 0);
+  for (int i = 0; i < 20; ++i) { p.line("R|0|0|1|1|x"); p.line("L|on|y"); p.line("@light.y"); }
+  OK(p.rooms == MAX_ROOMS); OK(p.devices == MAX_ROOMS);      // a room too many takes nothing with it
+  for (int i = 0; i < 60; ++i) p.line("V|a|1|b|c"); OK(p.values == MAX_VALUES);
+  p.clear(); p.line("R|a|b|c|d|Küche"); OK(p.room_at(0, 0) == -1); for (int i = 0; i < 40; ++i) p.line("L|on|y"); OK(p.devices == MAX_DEVICES);
+  p.clear(); p.line("R|0|0|9|9|x"); p.line("H|off|20|off|None|None|None"); OK(!p.room[0].heater.on && p.room[0].heater.low == 5 && p.room[0].heater.step == 0.5f);
+  char small[5]; copy(small, sizeof(small), "abcü"); OK(!strcmp(small, "abc")); copy(small, sizeof(small), "abü"); OK(!strcmp(small, "abü"));
+  OK(degrees(20.17f, ',', false) == "20,2°"); OK(degrees(21, '.', true) == "21°"); OK(degrees(21, '.', false) == "21.0°"); OK(degrees(20.5f, '.', true) == "20.5°"); OK(degrees(NAN, '.', true) == "-");
+  Heater h; OK(stepped(h, 21, 1) == 21.5f); OK(stepped(h, 30, 1) == 30); OK(stepped(h, 5, -1) == 5); h.step = 1; OK(stepped(h, 20.4f, 1) == 21);
+  printf("%d checks, %d failed\n", n, bad); return bad != 0;
+}

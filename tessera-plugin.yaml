@@ -1,0 +1,40 @@
+# A picture of your home with what happens in it: the temperature, heating and airing in each room, the rooms that are
+# dark, and behind a tap a room's thermostat, lamps and sockets. All of it comes from one template sensor in Home Assistant.
+id: floor_plan
+version: 1.0.0
+api: "0.39"
+icon: home
+maintainer: bastiglaser
+license: MIT
+stage: beta
+topics: [home]
+requires:
+  esphome: 2026.6.2
+  psram: true
+boards: any
+flash_kb: 24
+
+permissions:
+  home_assistant_actions: [homeassistant.turn_off, light.turn_on, light.turn_off, switch.turn_on, switch.turn_off,
+                           input_boolean.turn_on, input_boolean.turn_off, fan.turn_on, fan.turn_off,
+                           climate.set_temperature, climate.set_hvac_mode]
+attributes: [ai-developed]
+
+tiles:
+  - id: plan
+    name: plan_name
+    sizes: { min: 2x2, max: 9x9, full: true }
+    memory: 12000
+    pictures: 1
+    domains: [sensor]
+    attributes: [plan, entity_picture]
+    has_attributes: [plan]
+    example: plan_example
+    options:
+      - { id: shape, kind: number, min: 30, max: 150, step: 1, unit: "%", default: 70, label: shape, hint: shape_hint }
+      - { id: shade, kind: number, min: 0, max: 80, step: 5, unit: "%", default: 45, label: shade, hint: shade_hint }
+      - { id: plates, kind: toggle, default: true, label: plates, hint: plates_hint }
+      - { id: guide, kind: toggle, default: false, label: guide, hint: guide_hint }
+
+cards:
+  - { id: room, name: room_card }

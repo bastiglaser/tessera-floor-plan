@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "name": "English"
+  },
+  "screen": {
+    "decimal_mark": ".",
+    "choose": "Choose the floor plan's sensor",
+    "no_rooms": "The sensor has no rooms yet",
+    "too_large": "Too much in the plan: take a room or a device out",
+    "heating_off": "Heating off",
+    "heating_on": "Heating on",
+    "window_open": "Window open",
+    "window_closed": "Window closed",
+    "airing_helps": "Airing helps",
+    "lamps_off": "Lights off",
+    "nothing_here": "Nothing to switch here"
+  },
+  "app": {
+    "name": "Floor plan",
+    "summary": "Your home as a picture: temperature, heating and lights per room, and a tap opens the room's controls.",
+    "plan_name": "Floor plan",
+    "plan_example": "Your home, room by room",
+    "room_card": "Room",
+    "shape": "Shape of the picture",
+    "shape_hint": "Its height as a part of its width: 70 for a picture of 1000 x 700. Right when the whole picture shows.",
+    "shade": "Shade over dark rooms",
+    "shade_hint": "How dark a room gets while all its lamps are off. 0 for no shade.",
+    "plates": "Show temperature and icons",
+    "plates_hint": "Off: the picture alone. A tap still opens a room.",
+    "guide": "Show the grid",
+    "guide_hint": "Lines every 10 percent, to read off where your rooms are. Switch it off when you are done."
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "name": "Deutsch"
+  },
+  "screen": {
+    "decimal_mark": ",",
+    "choose": "Wähle den Sensor des Grundrisses",
+    "no_rooms": "Der Sensor hat noch keine Räume",
+    "too_large": "Zu viel im Plan: einen Raum oder ein Gerät weglassen",
+    "heating_off": "Heizung aus",
+    "heating_on": "Heizung an",
+    "window_open": "Fenster offen",
+    "window_closed": "Fenster zu",
+    "airing_helps": "Lüften hilft",
+    "lamps_off": "Lichter aus",
+    "nothing_here": "Hier gibt es nichts zu schalten"
+  },
+  "app": {
+    "name": "Grundriss",
+    "summary": "Dein Zuhause als Bild: Temperatur, Heizung und Licht je Raum, ein Tipp öffnet die Bedienung des Raums.",
+    "plan_name": "Grundriss",
+    "plan_example": "Dein Zuhause, Raum für Raum",
+    "room_card": "Raum",
+    "shape": "Form des Bildes",
+    "shape_hint": "Höhe im Verhältnis zur Breite: 70 bei einem Bild mit 1000 x 700. Passt, wenn das ganze Bild zu sehen ist.",
+    "shade": "Schatten über dunklen Räumen",
+    "shade_hint": "Wie dunkel ein Raum wird, wenn alle seine Lampen aus sind. 0 für keinen Schatten.",
+    "plates": "Temperatur und Icons zeigen",
+    "plates_hint": "Aus: nur das Bild. Antippen öffnet einen Raum trotzdem.",
+    "guide": "Raster zeigen",
+    "guide_hint": "Linien alle 10 Prozent, um die Lage deiner Räume abzulesen. Danach wieder ausschalten."
+  }
+}
