@@ -51,9 +51,16 @@ class PlanTile : public tessera::Tile {
     shade_ = c.options["shade"] | 45;
     plates_ = c.options["plates"] | true;
     guide_ = c.options["guide"] | false;
-    if (ui::pictures()) picture_ = ui::picture(c.parent);
+    snprintf(plugin_->timer, sizeof(plugin_->timer), "%s", c.options["touch"] | "");
+    // Over the whole glass the picture lies behind everything; else it has its place under the head.
+    ground_ = c.backdrop ? c.backdrop.room : c.parent;
+    if (c.backdrop) glass_w_ = c.backdrop.width, glass_h_ = c.backdrop.height, in_x_ = c.backdrop.x, in_y_ = c.backdrop.y;
+    if (ui::pictures()) {
+      picture_ = ui::picture(ground_, c.backdrop ? tessera::Placeholder::NONE : tessera::Placeholder::BLOCK);
+      if (c.backdrop) make_window();
+    }
     for (lv_obj_t *&s : dark_) {
-      s = ui::block(c.parent, theme::INSTRUMENT);
+      s = ui::block(ground_, theme::INSTRUMENT);
       lv_obj_set_style_radius(s, ui::px(6), 0);
       lv_obj_set_style_bg_opa(s, static_cast<lv_opa_t>(shade_ * 255 / 100), 0);
       lv_obj_add_flag(s, LV_OBJ_FLAG_HIDDEN);
@@ -74,6 +81,20 @@ class PlanTile : public tessera::Tile {
       k.value = ui::label(k.block, Font::TITLE, theme::INSTRUMENT_INK);
       lv_obj_add_flag(k.block, LV_OBJ_FLAG_HIDDEN);
     }
+    for (Foot &f : foot_) {
+      f.block = plate(c.parent, 11);
+      f.icon = ui::label(f.block, Font::ICON_SMALL, theme::INSTRUMENT_MUTED);
+      f.value = ui::label(f.block, Font::TITLE, theme::INSTRUMENT_INK);
+      ui::takes_taps(f.block);
+      lv_obj_add_flag(f.block, LV_OBJ_FLAG_HIDDEN);
+    }
+    for (Face &f : face_) {
+      f.block = ui::block(c.parent, theme::INSTRUMENT_LINE);
+      lv_obj_set_style_radius(f.block, LV_RADIUS_CIRCLE, 0);
+      f.letter = ui::label(f.block, Font::TITLE, theme::INSTRUMENT_MUTED);
+      lv_obj_set_style_text_align(f.letter, LV_TEXT_ALIGN_CENTER, 0);
+      lv_obj_add_flag(f.block, LV_OBJ_FLAG_HIDDEN);
+    }
     // What to do while there is no plan yet.
     word_ = ui::label(c.parent, Font::BODY, theme::INSTRUMENT_MUTED);
     lv_obj_set_width(word_, c.width);
@@ -92,28 +113,88 @@ class PlanTile : public tessera::Tile {
     FloorPlan::read(*plan_, data);
     const char *address = data["attributes"]["entity_picture"] | "";
     if (picture_) ui::set_picture(picture_, address, tessera::Fit::COVER);
+    if (window_) ui::set_picture(window_, address, tessera::Fit::COVER);
     ui::set_text(word_, plan_->rooms ? "" : plugin_->text(data["state"].is<const char *>() ? "no_rooms" : "choose"));
     paint();
   }
 
   void on_theme() override { paint(); }
+  void on_tick(uint32_t) override {
+    if (!glass_ || held() == drawn_) return;
+    drawn_ = held();
+    lv_obj_invalidate(glass_);
+  }
+  void on_picture(lv_obj_t *place, tessera::PictureState state) override {
+    if (place == window_) lv_obj_invalidate(glass_);
+  }
 
   void on_tap() override {
     const tessera::Point p = tessera::tap_point();
     if (!plan_ || !plan_->rooms || p.x < 0 || p.y < top_ || box_w_ <= 0) return;
+    for (int i = 0; i < plan_->feet; ++i) {
+      const Foot &f = foot_[i];
+      if (p.x < f.x || p.x >= f.x + f.w || p.y < f.y || p.y >= f.y + f.h) continue;
+      if (!strcmp(plan_->foot[i].icon, "lamp")) open(FloorPlan::ALL_LAMPS, plugin_->text("all_lamps"));
+      return;
+    }
     int room = -1;
     for (int i = 0; i < plan_->rooms && room < 0; ++i) {
       const Mark &m = mark_[i];
-      if (plates_ && p.x >= m.x && p.x < m.x + m.w && p.y >= m.y && p.y < m.y + m.h) room = i;
+      if (plates_ && m.w && p.x >= m.x && p.x < m.x + m.w && p.y >= m.y && p.y < m.y + m.h) room = i;
     }
     if (room < 0) room = plan_->room_at(100.0f * (p.x - box_x_) / box_w_, 100.0f * (p.y - box_y_) / box_h_);
-    if (room < 0) return;
-    plugin_->open_plan = plan_;
-    plugin_->open_room = room;
-    tessera::open_card(plugin_->plugin_id(), "room", "", tile_, plan_->room[room].name);
+    if (room >= 0) open(room, plan_->room[room].name);
   }
 
  private:
+  // Tessera 0.88 asks for the pictures of a tile that takes the page over as they lie on the glass, but looks for their
+  // places from the tile's corner, so a place outside the tile's own room never gets its picture. All places of a tile
+  // share one picture that starts at the glass's corner. So a second, tiny place inside the tile's room holds it, and
+  // `glass_` draws the whole of it. It asks that place at each drawing and keeps no picture of its own.
+  void make_window() {
+    glass_ = ui::block(ground_, theme::INSTRUMENT);
+    lv_obj_set_style_bg_opa(glass_, LV_OPA_TRANSP, 0);
+    lv_obj_set_pos(glass_, 0, 0);
+    lv_obj_set_size(glass_, glass_w_, glass_h_);
+    lv_obj_add_event_cb(glass_, draw_glass, LV_EVENT_DRAW_MAIN, this);
+    window_ = ui::picture(ground_, tessera::Placeholder::NONE);
+    for (lv_obj_t *o : {window_, picture_}) lv_obj_set_style_radius(o, 0, 0);
+  }
+  const lv_image_dsc_t *held() const {
+    lv_obj_t *image = window_ ? lv_obj_get_child(window_, 0) : nullptr;
+    if (!image || !lv_obj_check_type(image, &lv_image_class) || lv_obj_has_flag(image, LV_OBJ_FLAG_HIDDEN)) return nullptr;
+    return static_cast<const lv_image_dsc_t *>(lv_image_get_src(image));
+  }
+  static void draw_glass(lv_event_t *e) {
+    auto *self = static_cast<PlanTile *>(lv_event_get_user_data(e));
+    const lv_image_dsc_t *src = self->held();
+    const int right = self->box_x_ + self->in_x_ + self->box_w_;
+    if (!src || !src->header.w || !src->header.h || right <= 0) return;
+    lv_draw_image_dsc_t d;
+    lv_draw_image_dsc_init(&d);
+    d.src = src;
+    if (static_cast<int>(src->header.w) < right)   // a screen short of memory gets it smaller
+      d.scale_x = d.scale_y = LV_SCALE_NONE * right / src->header.w;
+    d.pivot = {0, 0};
+    lv_area_t at;
+    lv_obj_get_coords(self->glass_, &at);
+    at.x2 = at.x1 + src->header.w - 1;
+    at.y2 = at.y1 + src->header.h - 1;
+    lv_draw_image(lv_event_get_layer(e), &d, &at);
+  }
+
+  void open(int room, const std::string &title) {
+    plugin_->open_plan = plan_;
+    plugin_->open_room = room;
+    tessera::open_card(plugin_->plugin_id(), "room", "", tile_, title);
+  }
+  struct Foot {
+    lv_obj_t *block = nullptr, *icon = nullptr, *value = nullptr;
+    int x = 0, y = 0, w = 0, h = 0;
+  };
+  struct Face {
+    lv_obj_t *block = nullptr, *letter = nullptr;
+  };
   struct Mark {
     lv_obj_t *block = nullptr, *value = nullptr, *icon[3] = {};
     int x = 0, y = 0, w = 0, h = 0;
@@ -137,56 +218,140 @@ class PlanTile : public tessera::Tile {
         continue;
       }
       lv_obj_remove_flag(k.block, LV_OBJ_FLAG_HIDDEN);
-      lv_obj_set_pos(k.block, i % columns * (w + gap), i / columns * (h + gap));
-      lv_obj_set_size(k.block, w, h);
+      place_chip(k, i % columns * (w + gap), i / columns * (h + gap), w, h);
       lv_obj_set_pos(k.icon, ui::px(6), (h - ui::line_height(Font::ICON_SMALL)) / 2);
       const int x = ui::px(10) + ui::text_width(ui::icon(ICON_HOME), Font::ICON_SMALL);
       lv_obj_set_pos(k.label, x, 0);
-      lv_obj_set_width(k.label, w - x - ui::px(3));
       lv_obj_set_pos(k.value, x, ui::line_height(Font::BODY));
-      lv_obj_set_width(k.value, w - x - ui::px(3));
     }
-    top_ = rows * (h + gap);
-    const int room = height_ - top_;
-    box_w_ = std::min(width_, room * 100 / shape_);
-    box_h_ = box_w_ * shape_ / 100;
-    box_x_ = (width_ - box_w_) / 2;
-    box_y_ = top_ + (room - box_h_) / 2;
+    rows_ = rows, columns_ = columns;
+    // The people stand at the end of the head's last row, and that row's values share what is left.
+    const int people = plan_ ? plan_->people : 0, face = ui::px(30);
+    if (people && !rows) top_ = face + gap;
+    else top_ = rows * (h + gap);
+    faces_ = people ? people * face + (people - 1) * ui::px(3) : 0;
+    for (int i = 0; i < MAX_PEOPLE; ++i) {
+      show(face_[i].block, i < people);
+      if (i >= people) continue;
+      lv_obj_set_size(face_[i].block, face, face);
+      lv_obj_set_pos(face_[i].block, width_ - faces_ + i * (face + ui::px(3)), rows ? (rows - 1) * (h + gap) + (h - face) / 2 : 0);
+      lv_obj_set_width(face_[i].letter, face);
+      lv_obj_set_pos(face_[i].letter, 0, (face - ui::line_height(Font::TITLE)) / 2);
+    }
+    // The foot.
+    const int feet = plan_ && height_ >= 4 * h ? plan_->feet : 0, fh = ui::px(32);
+    for (int i = 0; i < MAX_FOOT; ++i) {
+      Foot &f = foot_[i];
+      show(f.block, i < feet);
+      f.w = 0;
+      if (i >= feet) continue;
+      f.w = (width_ - (feet - 1) * gap) / feet, f.h = fh, f.x = i * (f.w + gap), f.y = height_ - fh;
+      lv_obj_set_pos(f.block, f.x, f.y);
+      lv_obj_set_size(f.block, f.w, f.h);
+      lv_obj_set_pos(f.icon, ui::px(6), (fh - ui::line_height(Font::ICON_SMALL)) / 2);
+      const int tx = ui::px(9) + ui::text_width(ui::icon(ICON_LAMP), Font::ICON_SMALL);
+      lv_obj_set_pos(f.value, tx, (fh - ui::line_height(Font::TITLE)) / 2);
+      lv_obj_set_width(f.value, f.w - tx - ui::px(3));
+    }
+    bottom_ = feet ? height_ - fh - gap : height_;
+    if (glass_h_) {
+      // As wide as the glass and on its lower edge; the head's last row may stand over it.
+      const int room = glass_h_ - in_y_ - top_ / 2;
+      box_w_ = std::min(glass_w_, room * 100 / shape_);
+      box_h_ = box_w_ * shape_ / 100;
+      box_x_ = (glass_w_ - box_w_) / 2 - in_x_;
+      box_y_ = glass_h_ - box_h_ - in_y_;
+    } else {
+      const int room = bottom_ - top_;
+      box_w_ = std::min(width_, room * 100 / shape_);
+      box_h_ = box_w_ * shape_ / 100;
+      box_x_ = (width_ - box_w_) / 2;
+      box_y_ = top_ + (room - box_h_) / 2;
+    }
     if (picture_) {
       lv_obj_set_size(picture_, box_w_, box_h_);
-      lv_obj_set_pos(picture_, box_x_, box_y_);
+      lv_obj_set_pos(picture_, box_x_ + in_x_, box_y_ + in_y_);
     }
-    laid_ = values;
+    if (window_) {
+      lv_obj_set_size(window_, WINDOW, WINDOW);
+      lv_obj_set_pos(window_, in_x_ + WINDOW, in_y_ + WINDOW);
+    }
+    laid_ = values, laid_feet_ = feet, laid_people_ = people;
     if (guide_) place_guide();
+  }
+
+  void place_chip(Chip &k, int x, int y, int w, int h) {
+    lv_obj_set_pos(k.block, x, y);
+    lv_obj_set_size(k.block, w, h);
+    const int tx = ui::px(10) + ui::text_width(ui::icon(ICON_HOME), Font::ICON_SMALL);
+    lv_obj_set_width(k.label, w - tx - ui::px(3));
+    lv_obj_set_width(k.value, w - tx - ui::px(3));
+  }
+
+  // Beside the people there is less room, so each value of that row gets what its words need.
+  void share_last_row() {
+    if (!faces_ || !rows_) return;
+    const int first = (rows_ - 1) * columns_, n = plan_->values - first, gap = ui::px(4);
+    if (n <= 0) return;
+    const int h = ui::line_height(Font::BODY) + ui::line_height(Font::TITLE), room = width_ - faces_ - n * gap;
+    const int lead = ui::px(13) + ui::text_width(ui::icon(ICON_HOME), Font::ICON_SMALL);
+    int need[MAX_VALUES] = {}, all = 0;
+    for (int i = 0; i < n; ++i) {
+      const Value &v = plan_->value[first + i];
+      need[i] = lead + ui::px(3) + std::max(ui::text_width(v.label, Font::BODY), ui::text_width(v.value, Font::TITLE));
+      all += need[i];
+    }
+    for (int i = 0, x = 0; i < n; ++i) {
+      const int w = all > room ? need[i] * room / all : need[i] + (room - all) / n;
+      place_chip(chip_[first + i], x, (rows_ - 1) * (h + gap), w, h);
+      x += w + gap;
+    }
+  }
+
+  static Tone tone_of(const Value &v) {
+    return v.tone == 1 ? Tone::ACCENT : v.tone == 2 ? Tone::BUSY : v.tone == 3 ? Tone::ALERT : v.tone == 4 ? Tone::GOOD : Tone::NORMAL;
   }
 
   void paint() {
     if (!plan_) return;
-    if (plan_->values != laid_) lay_out();
+    if (plan_->values != laid_ || plan_->feet != laid_feet_ || plan_->people != laid_people_) lay_out();
+    share_last_row();
+    for (int i = 0; i < plan_->feet; ++i) {
+      ui::set_text(foot_[i].icon, ui::icon(icon_of(plan_->foot[i].icon)));
+      ui::set_text(foot_[i].value, plan_->foot[i].value);
+      ui::set_tone(foot_[i].icon, tone_of(plan_->foot[i]), theme::INSTRUMENT_MUTED);
+    }
+    for (int i = 0; i < plan_->people; ++i) {
+      ui::set_text(face_[i].letter, plan_->person[i].letter);
+      ui::set_fill(face_[i].block, plan_->person[i].home ? Tone::GOOD : Tone::NORMAL, theme::INSTRUMENT_LINE);
+      ui::set_color(face_[i].letter, plan_->person[i].home ? theme::ON_ACCENT : theme::INSTRUMENT_MUTED);
+    }
     for (int i = 0; i < plan_->values; ++i) {
       const Value &v = plan_->value[i];
       ui::set_text(chip_[i].icon, ui::icon(icon_of(v.icon)));
       ui::set_text(chip_[i].label, v.label);
       ui::set_text(chip_[i].value, v.value);
-      const Tone tone = v.tone == 1 ? Tone::ACCENT : v.tone == 2 ? Tone::BUSY : v.tone == 3 ? Tone::ALERT : v.tone == 4 ? Tone::GOOD : Tone::NORMAL;
-      ui::set_tone(chip_[i].icon, tone, theme::INSTRUMENT_MUTED);
+      ui::set_tone(chip_[i].icon, tone_of(v), theme::INSTRUMENT_MUTED);
     }
     for (int i = 0; i < MAX_ROOMS; ++i) {
       const bool there = i < plan_->rooms;
       show(dark_[i], there && shade_ > 0 && plan_->has_lamps(i) && !plan_->lit(i));
-      show(mark_[i].block, there && plates_);
+      const bool plated = there && plates_ && plan_->room[i].named != 0;
+      show(mark_[i].block, plated);
+      mark_[i].w = 0;
       if (!there) continue;
       const Room &r = plan_->room[i];
-      lv_obj_set_pos(dark_[i], at_x(r.x), at_y(r.y));
+      lv_obj_set_pos(dark_[i], at_x(r.x) + in_x_, at_y(r.y) + in_y_);
       lv_obj_set_size(dark_[i], box_w_ * r.w / 100, box_h_ * r.h / 100);
-      paint_mark(mark_[i], r);
+      if (plated) paint_mark(mark_[i], r);
     }
   }
 
   // The temperature (the name where there is none) and under it the flame, orange while it heats, the wind, blue when airing
   // helps, and the window while it is open. Grey is at rest.
   void paint_mark(Mark &k, const Room &r) {
-    const std::string words = std::isfinite(r.temperature) ? degrees(r.temperature, plugin_->mark(), false) : r.name;
+    std::string words = std::isfinite(r.temperature) ? degrees(r.temperature, plugin_->mark(), false) : r.name;
+    if (r.named == 1 && std::isfinite(r.temperature)) words = std::string(r.name) + " " + words;
     const uint32_t code[3] = {r.flame >= 0 ? ICON_FLAME : 0, r.air >= 0 ? ICON_AIR : 0, r.window == 1 ? ICON_WINDOW : 0};
     const int one = ui::text_width(ui::icon(ICON_FLAME), Font::ICON_SMALL), space = ui::px(2);
     int shown = 0;
@@ -205,8 +370,8 @@ class PlanTile : public tessera::Tile {
     r.flame == 1 ? ui::set_color(k.icon[0], Hue::ORANGE) : ui::set_color(k.icon[0], theme::INSTRUMENT_MUTED);
     r.air == 1 ? ui::set_color(k.icon[1], Hue::BLUE) : ui::set_color(k.icon[1], theme::INSTRUMENT_MUTED);
     ui::set_color(k.icon[2], Hue::ORANGE);
-    k.x = std::clamp(at_x(r.x + r.w / 2) - k.w / 2, 0, std::max(0, width_ - k.w));
-    k.y = std::clamp(at_y(r.y + r.h / 2) - k.h / 2, top_, std::max(top_, height_ - k.h));
+    k.x = std::clamp(at_x(std::isfinite(r.plate_x) ? r.plate_x : r.x + r.w / 2) - k.w / 2, 0, std::max(0, width_ - k.w));
+    k.y = std::clamp(at_y(std::isfinite(r.plate_y) ? r.plate_y : r.y + r.h / 2) - k.h / 2, top_, std::max(top_, bottom_ - k.h));
     lv_obj_set_pos(k.block, k.x, k.y);
     lv_obj_set_size(k.block, k.w, k.h);
   }
@@ -246,9 +411,16 @@ class PlanTile : public tessera::Tile {
 
   FloorPlan *plugin_;
   Plan *plan_ = nullptr;
-  int tile_ = -1, width_ = 0, height_ = 0, top_ = 0, box_x_ = 0, box_y_ = 0, box_w_ = 0, box_h_ = 0, shape_ = 70, shade_ = 45, laid_ = -1;
+  int tile_ = -1, width_ = 0, height_ = 0, top_ = 0, box_x_ = 0, box_y_ = 0, box_w_ = 0, box_h_ = 0, shape_ = 70, shade_ = 45, laid_ = -1,
+      laid_feet_ = 0, laid_people_ = 0, rows_ = 0, columns_ = 1, faces_ = 0, bottom_ = 0;
+  int glass_w_ = 0, glass_h_ = 0, in_x_ = 0, in_y_ = 0;   // the glass, and where the tile's room lies in it
+  static constexpr int WINDOW = 8;
+  lv_obj_t *window_ = nullptr, *glass_ = nullptr;
+  const void *drawn_ = nullptr;   // to see that another picture came; never read
+  Foot foot_[MAX_FOOT];
+  Face face_[MAX_PEOPLE];
   bool plates_ = true, guide_ = false;
-  lv_obj_t *parent_ = nullptr, *picture_ = nullptr, *word_ = nullptr, *dark_[MAX_ROOMS] = {}, *line_[18] = {}, *number_[18] = {};
+  lv_obj_t *parent_ = nullptr, *ground_ = nullptr, *picture_ = nullptr, *word_ = nullptr, *dark_[MAX_ROOMS] = {}, *line_[18] = {}, *number_[18] = {};
   Mark mark_[MAX_ROOMS];
   Chip chip_[MAX_VALUES];
 };
@@ -261,14 +433,17 @@ class RoomCard : public tessera::Card {
   void open(const tessera::CardContext &c) override {
     plan_ = plugin_->open_plan;
     room_ = plugin_->open_room;
-    if (!plan_ || room_ < 0 || room_ >= plan_->rooms) return;
-    const Room &r = plan_->room[room_];
+    if (!there()) return;
+    const bool all = room_ == FloorPlan::ALL_LAMPS;
     const int gap = ui::px(8);
     width_ = c.width;
-    about_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
-    lv_obj_set_width(about_, c.width);
-    int y = ui::line_height(Font::BODY_LARGE) + gap;
-    if (r.heater.entity[0]) {
+    int y = 0;
+    if (!all) {
+      about_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
+      lv_obj_set_width(about_, c.width);
+      y = ui::line_height(Font::BODY_LARGE) + gap;
+    }
+    if (!all && plan_->room[room_].heater.entity[0]) {
       heat_y_ = y, heat_h_ = ui::mm(10), side_ = ui::mm(13);
       lv_obj_t *ground = ui::block(c.parent, theme::TRACK);
       lv_obj_set_pos(ground, 0, y);
@@ -294,7 +469,7 @@ class RoomCard : public tessera::Card {
     // The lamps, a key for all of them when there are more, and the sockets.
     int lamps = 0;
     for (int i = 0; i < plan_->devices && keys_ < MAX_KEYS - 1; ++i)
-      if (plan_->device[i].room == room_ && plan_->device[i].lamp) key_[keys_++].device = i, ++lamps;
+      if ((all || plan_->device[i].room == room_) && plan_->device[i].lamp) key_[keys_++].device = i, ++lamps;
     if (lamps > 1) key_[keys_++].device = ALL_OFF;
     for (int i = 0; i < plan_->devices && keys_ < MAX_KEYS; ++i)
       if (plan_->device[i].room == room_ && !plan_->device[i].lamp) key_[keys_++].device = i;
@@ -336,7 +511,7 @@ class RoomCard : public tessera::Card {
 
   bool tap_repeats() override { return true; }   // two lamps one after the other, or + four times
   void on_tap() override {
-    if (!plan_ || room_ < 0 || room_ >= plan_->rooms) return;
+    if (!there()) return;
     const tessera::Point p = tessera::tap_point();
     if (target_ && p.y >= heat_y_ && p.y < heat_y_ + heat_h_) {
       if (p.x < side_ || p.x >= width_ - side_) step(p.x < side_ ? -1 : 1);
@@ -363,6 +538,7 @@ class RoomCard : public tessera::Card {
   }
 
  private:
+  bool there() const { return plan_ && (room_ == FloorPlan::ALL_LAMPS || (room_ >= 0 && room_ < plan_->rooms)); }
   static constexpr int ALL_OFF = -1;
   struct Key {
     lv_obj_t *block = nullptr, *icon = nullptr, *word = nullptr;
@@ -370,12 +546,11 @@ class RoomCard : public tessera::Card {
   };
 
   void paint() {
-    if (!plan_ || room_ < 0 || room_ >= plan_->rooms) return;
+    if (!there()) return;
     seen_ = plan_->version;
-    const Room &r = plan_->room[room_];
-    ui::set_text(about_, about(r));
+    if (about_) ui::set_text(about_, about(plan_->room[room_]));
     if (target_) {
-      const Heater &h = r.heater;
+      const Heater &h = plan_->room[room_].heater;
       if (std::isfinite(asked_) && std::fabs(asked_ - h.target) < 0.05f) asked_ = NAN;   // it came
       const float target = std::isfinite(asked_) ? asked_ : h.target;
       const std::string words = !h.there ? "-" : h.on ? degrees(target, plugin_->mark(), true) : plugin_->text("heating_off");
@@ -455,6 +630,14 @@ void FloorPlan::read(Plan &plan, JsonObjectConst data) {
   plan.clear();
   for (JsonVariantConst line : data["attributes"]["plan"].as<JsonArrayConst>()) plan.line(line | "");
   plan.version++;
+}
+
+// Once in a while is enough: the timer starts again with each, and a finger that types is one.
+void FloorPlan::on_press() {
+  const uint32_t now = millis();
+  if (!timer[0] || (pressed_ && now - pressed_ < 3000)) return;
+  pressed_ = now;
+  tessera::action("timer.start", timer);
 }
 
 void FloorPlan::setup() {

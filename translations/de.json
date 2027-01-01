@@ -13,7 +13,8 @@
     "window_closed": "Fenster zu",
     "airing_helps": "Lüften hilft",
     "lamps_off": "Lichter aus",
-    "nothing_here": "Hier gibt es nichts zu schalten"
+    "nothing_here": "Hier gibt es nichts zu schalten",
+    "all_lamps": "Alle Lichter"
   },
   "app": {
     "name": "Grundriss",
@@ -28,6 +29,8 @@
     "plates": "Temperatur und Icons zeigen",
     "plates_hint": "Aus: nur das Bild. Antippen öffnet einen Raum trotzdem.",
     "guide": "Raster zeigen",
-    "guide_hint": "Linien alle 10 Prozent, um die Lage deiner Räume abzulesen. Danach wieder ausschalten."
+    "guide_hint": "Linien alle 10 Prozent, um die Lage deiner Räume abzulesen. Danach wieder ausschalten.",
+    "touch": "Timer bei Berührung starten",
+    "touch_hint": "Ein Timer-Helfer, der bei jeder Berührung des Displays startet. So kann eine Automation warten, die Seiten wechselt."
   }
 }

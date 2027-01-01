@@ -15,10 +15,16 @@
 //   T|temperature                        W|1 a window is open      A|1 airing helps      F|1 a heater without a setting heats
 //   H|state|target|action|min|max|step   then @climate.entity
 //   L|on|name  or  P|on|name             a lamp or a socket, then @its.entity
+//   M|x|y                                the middle of its plate, where that is not the middle of the room
+//   N|1 the plate names the room too     N|0 the room has no plate
+//   +|x|y|w|h                            another part of the room, for one that is no rectangle
 //   V|icon|tone|label|value              a value of the head (before the first room or after the last)
+//   B|icon|tone|value                    a value of the foot; a tap on one with the icon `lamp` opens every lamp
+//   Z|1|letter                           a person, 1 at home
 namespace esphome::floor_plan {
 
-constexpr int MAX_ROOMS = 12, MAX_DEVICES = 32, MAX_VALUES = 6, MAX_KEYS = 14;
+constexpr int MAX_ROOMS = 12, MAX_DEVICES = 32, MAX_VALUES = 6, MAX_KEYS = 24, MAX_FOOT = 4, MAX_PEOPLE = 4,
+              MAX_PARTS = 12;
 
 struct Heater {
   char entity[49] = "";
@@ -30,15 +36,27 @@ struct Room {
   char name[33] = "";
   float x = 0, y = 0, w = 0, h = 0;      // percent of the picture
   float temperature = NAN;
+  float plate_x = NAN, plate_y = NAN;    // the plate's middle, percent; none: the room's
   int8_t window = -1, air = -1, flame = -1;   // 1 yes, 0 no, -1 the room has none
+  int8_t named = -1;                     // 1 the plate says the name too, 0 no plate, -1 as it comes
   Heater heater;
-  bool inside(float px, float py) const { return px >= x && px < x + w && py >= y && py < y + h; }
 };
 
 struct Device {
   char entity[49] = "", name[33] = "";
   int8_t room = 0;
   bool lamp = true, there = false, on = false;
+};
+
+// A part of a room beside its own rectangle.
+struct Part {
+  int8_t room = 0;
+  float x = 0, y = 0, w = 0, h = 0;
+};
+
+struct Person {
+  char letter[5] = "";
+  bool home = false;
 };
 
 struct Value {
@@ -58,12 +76,15 @@ inline void copy(char *to, size_t size, const std::string &from) {
 struct Plan {
   Room room[MAX_ROOMS];
   Device device[MAX_DEVICES];
-  Value value[MAX_VALUES];
-  int rooms = 0, devices = 0, values = 0;
+  Value value[MAX_VALUES], foot[MAX_FOOT];
+  Person person[MAX_PEOPLE];
+  Part part[MAX_PARTS];
+  int rooms = 0, devices = 0, values = 0, feet = 0, people = 0, parts = 0;
   uint32_t version = 0;      // rises with every reading
 
   void clear() {
-    rooms = devices = values = 0;
+    rooms = devices = values = feet = people = parts = 0;
+    in_ = false;
     last_ = Last::NOTHING;
   }
 
@@ -72,8 +93,8 @@ struct Plan {
     if (text[0] == '@') return entity(text + 1);
     if (text[1] != '|') return;
     std::string part[7];
-    const int parts = text[0] == 'R' ? 6 : text[0] == 'H' ? 7 : text[0] == 'V' ? 5 : 3;
-    split(text, part, parts);
+    const int count = text[0] == 'R' ? 6 : text[0] == 'H' ? 7 : text[0] == 'V' || text[0] == '+' ? 5 : text[0] == 'B' ? 4 : 3;
+    split(text, part, count);
     last_ = Last::NOTHING;
     switch (text[0]) {
       case 'R':
@@ -95,6 +116,20 @@ struct Plan {
         copy(v.value, sizeof(v.value), part[4]);
         return;
       }
+      case 'B': {
+        if (feet == MAX_FOOT) return;
+        Value &v = foot[feet++];
+        v = Value{};
+        copy(v.icon, sizeof(v.icon), part[1]);
+        v.tone = static_cast<int8_t>(atoi(part[2].c_str()));
+        copy(v.value, sizeof(v.value), part[3]);
+        return;
+      }
+      case 'Z':
+        if (people == MAX_PEOPLE) return;
+        person[people].home = part[1] == "1";
+        copy(person[people++].letter, sizeof(Person::letter), part[2]);
+        return;
       default: break;
     }
     if (!rooms || !in_) return;
@@ -103,6 +138,12 @@ struct Plan {
       case 'T': r.temperature = number(part[1]); return;
       case 'W': r.window = part[1] == "1"; return;
       case 'A': r.air = part[1] == "1"; return;
+      case 'M': r.plate_x = number(part[1]), r.plate_y = number(part[2]); return;
+      case 'N': r.named = part[1] == "1"; return;
+      case '+':
+        if (parts == MAX_PARTS) return;
+        this->part[parts++] = {static_cast<int8_t>(rooms - 1), number(part[1]), number(part[2]), number(part[3]), number(part[4])};
+        return;
       case 'F': r.flame = part[1] == "1"; return;
       case 'H': {
         Heater &h = r.heater;
@@ -137,8 +178,13 @@ struct Plan {
   // The room under a finger, in percent of the picture: the smallest, so a cupboard in a room can be a room too.
   int room_at(float x, float y) const {
     int best = -1;
-    for (int i = 0; i < rooms; ++i)
-      if (room[i].inside(x, y) && (best < 0 || room[i].w * room[i].h < room[best].w * room[best].h)) best = i;
+    float size = 0;
+    auto look = [&](int i, float rx, float ry, float w, float h) {
+      const bool inside = x >= rx && x < rx + w && y >= ry && y < ry + h;   // never for a place that is no number
+      if (inside && (best < 0 || w * h < size)) best = i, size = w * h;
+    };
+    for (int i = 0; i < rooms; ++i) look(i, room[i].x, room[i].y, room[i].w, room[i].h);
+    for (int i = 0; i < parts; ++i) look(part[i].room, part[i].x, part[i].y, part[i].w, part[i].h);
     return best;
   }
   // Whether a room has lamps, and whether one is on.

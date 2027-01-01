@@ -13,7 +13,8 @@
     "window_closed": "Window closed",
     "airing_helps": "Airing helps",
     "lamps_off": "Lights off",
-    "nothing_here": "Nothing to switch here"
+    "nothing_here": "Nothing to switch here",
+    "all_lamps": "All lights"
   },
   "app": {
     "name": "Floor plan",
@@ -28,6 +29,8 @@
     "plates": "Show temperature and icons",
     "plates_hint": "Off: the picture alone. A tap still opens a room.",
     "guide": "Show the grid",
-    "guide_hint": "Lines every 10 percent, to read off where your rooms are. Switch it off when you are done."
+    "guide_hint": "Lines every 10 percent, to read off where your rooms are. Switch it off when you are done.",
+    "touch": "Start a timer on touch",
+    "touch_hint": "A timer helper that starts when someone touches the screen, so an automation that turns the pages can wait."
   }
 }

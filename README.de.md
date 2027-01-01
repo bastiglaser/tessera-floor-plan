@@ -68,6 +68,9 @@ Ein Raum ist ein Block in `rooms`. Nur `name` und `at` sind nötig; was ein Raum
 | `air` | Sagt, ob Lüften hilft: `on` oder ein Text, in dem `air_when` vorkommt | `'sensor.lueftungsempfehlung'` |
 | `air_when` | Das Wort im Text, das Ja bedeutet. Groß und klein zählen | `'Lüften'` |
 | `lights` | Name und Entität jeder Lampe: `light`, `switch`, `input_boolean` oder `fan` | `{'Decke': 'light.kueche'}` |
+| `more` | Weitere Teile eines Raums, der kein Rechteck ist, jeweils wie `at` | `[[40, 30, 10, 25]]` |
+| `plate_at` | Mitte des Schilds, wenn es nicht in der Raummitte stehen soll | `[35, 58]` |
+| `plate` | `'name'`: Name neben der Temperatur. `'none'`: kein Schild | `'name'` |
 | `sockets` | Dasselbe für alles, was keine Lampe ist. Zählt nicht für den dunklen Raum | `{'Kaffeemaschine': 'switch.kaffee'}` |
 
 Alles unter `lights` und `sockets` schaltet ein einziger Tipp, ohne Rückfrage. Lass weg, was anbleiben muss, etwa Gefrierschrank oder Router.
@@ -78,6 +81,15 @@ Bis zu sechs, je ein Block in `values`: `label` und `value` (je bis 16 Zeichen),
 `plant`, `solar`, `battery`, `lamp`, `air`, `window`, `heating`, `plug`) und `tone` für die Farbe des Icons (`0` ruhig, `1` Akzent, `2` aktiv,
 `3` Warnung, `4` gut).
 
+## Fußzeile und Personen
+
+`plan(rooms=[...], values=[...], foot=[...], people=[...])` nimmt zwei weitere Listen.
+
+| Liste | Je Block | Was |
+|---|---|---|
+| `foot` | `icon`, `tone`, `value` | Bis zu vier kurze Werte unter dem Bild. Ein Tipp auf einen mit dem Icon `lamp` öffnet alle Lampen |
+| `people` | `letter`, `entity` | Bis zu vier runde Schilder neben den Werten, grün bei `home`: `{'letter': 'A', 'entity': 'person.anna'}` |
+
 ## Einstellungen der Kachel
 
 | Einstellung | Was |
@@ -86,11 +98,15 @@ Bis zu sechs, je ein Block in `values`: `label` und `value` (je bis 16 Zeichen),
 | Schatten über dunklen Räumen | Wie dunkel ein Raum ohne Licht wird; 0 für keinen Schatten |
 | Temperatur und Icons zeigen | Aus: nur das Bild, Antippen geht weiter |
 | Raster zeigen | Die Linien für Schritt 6 |
+| Timer bei Berührung starten | Ein Timer-Helfer, der bei jeder Berührung neu startet (höchstens alle 3 Sekunden), auf jeder Seite. Für eine Automation, die Seiten wechselt: Sie läuft nur, solange der Timer ruht |
+| Takeover (von Tessera, unter Ganze Seite) | An: Das Bild geht bis an alle Ränder. Aus: Der Plan steht in einer Karte |
 
 ## Gut zu wissen
 
-- **Grenzen.** 12 Räume, 32 Lampen und Steckdosen, 14 Tasten je Raumkarte, 6 Werte. Eine Kachel bekommt rund 2,6 KB, lange Entitätsnamen füllen sie
+- **Grenzen.** 12 Räume, 32 Lampen und Steckdosen, 24 Tasten je Raumkarte, 6 Werte. Eine Kachel bekommt rund 2,6 KB, lange Entitätsnamen füllen sie
   schneller; was nicht passt, fehlt am Ende der Liste. Eine Entität darf bis zu 47 Zeichen lang sein.
+- **Licht je Lampe.** Das Plugin zeigt das Bild, das der Sensor nennt. Home Assistant darf es also selbst zeichnen: Ein Template-Sensor mit den Lampen
+  als Auslöser startet einen `shell_command`, der das Bild schreibt, und hängt den Zustand der Lampen an die Adresse (`?v=...`). Den Schatten dann auf 0.
 - **Anderes Bild bei Nacht.** `picture` im Sensor darf eine Vorlage sein:
   `picture: "{{ '/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else '/local/floorplan.png' }}"`.
 - **Geändertes Bild mit gleichem Namen** erscheint manchmal erst später. Hänge `?v=2` an die Adresse oder nimm einen neuen Namen.

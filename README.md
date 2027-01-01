@@ -68,6 +68,9 @@ Each room is one block in `rooms`. Only `name` and `at` are needed; leave out wh
 | `air` | Something that says airing helps: `on`, or a text with `air_when` in it | `'binary_sensor.kitchen_air_it'` |
 | `air_when` | The word in a text sensor that means yes | `'Open the window'` |
 | `lights` | Name and entity of each lamp: `light`, `switch`, `input_boolean` or `fan` | `{'Ceiling': 'light.kitchen'}` |
+| `more` | Further parts of a room that is no rectangle, each as `at` | `[[40, 30, 10, 25]]` |
+| `plate_at` | The middle of the room's plate, when it should not stand in the middle of the room | `[35, 58]` |
+| `plate` | `'name'`: the name stands beside the temperature. `'none'`: no plate | `'name'` |
 | `sockets` | The same for what is no lamp. They do not count for the dark of a room | `{'Coffee machine': 'switch.coffee'}` |
 
 Everything under `lights` and `sockets` can be switched with one tap and no question. Leave out what must stay on, such as a freezer or a router.
@@ -82,6 +85,15 @@ Up to six, each a block in `values`.
 | `icon` | `home`, `power`, `energy`, `grid`, `temperature`, `waste`, `plant`, `solar`, `battery`, `lamp`, `air`, `window`, `heating` or `plug` |
 | `tone` | The icon's colour: `0` quiet, `1` the screen's accent, `2` busy, `3` alert, `4` good |
 
+## The foot and the people
+
+`plan(rooms=[...], values=[...], foot=[...], people=[...])` takes two more lists.
+
+| List | Each block | What |
+|---|---|---|
+| `foot` | `icon`, `tone`, `value` | Up to four short values under the plan. A tap on one with the icon `lamp` opens every lamp of the plan |
+| `people` | `letter`, `entity` | Up to four round badges beside the values, green while the person is `home`: `{'letter': 'A', 'entity': 'person.anna'}` |
+
 ## The tile's settings
 
 | Setting | What |
@@ -90,11 +102,16 @@ Up to six, each a block in `values`.
 | Shade over dark rooms | How dark a room gets while its lamps are off; 0 for no shade |
 | Show temperature and icons | Off shows the picture alone; a tap still opens a room |
 | Show the grid | The lines for step 6 |
+| Start a timer on touch | A timer helper of Home Assistant that starts again with each touch of the screen (every 3 seconds at most), on any page. For an automation that turns the pages by itself: let it run only while the timer is idle |
+| Takeover (Tessera's own, under Whole page) | On: the picture runs to every edge of the screen. Off: the plan stands in a card |
 
 ## Good to know
 
-- **Limits.** 12 rooms, 32 lamps and sockets, 14 keys on one room's card, 6 values. Tessera gives a tile about 2.6 KB, so long entity ids and
+- **Limits.** 12 rooms, 32 lamps and sockets, 24 keys on one room's card, 6 values. Tessera gives a tile about 2.6 KB, so long entity ids and
   many devices fill it sooner; what does not fit is missing at the end of the list. An entity id may be up to 47 letters.
+- **The light of each lamp.** The plugin shows whatever picture the sensor names, so Home Assistant may draw it: a template
+  sensor with a trigger on the lamps can run a `shell_command` that writes the picture, and put the state of the lamps into the address
+  (`?v=...`). The screen then asks for it anew. Set the shade to 0.
 - **Another picture at night.** `picture` in the sensor may be a template:
   `picture: "{{ '/local/floorplan_night.png' if is_state('sun.sun', 'below_horizon') else '/local/floorplan.png' }}"`.
 - **A changed picture under the same name** can take a while to show. Add `?v=2` to its address, or give the file a new name.
@@ -114,7 +131,7 @@ Up to six, each a block in `values`.
 
 ## Screens
 
-For every screen with PSRAM; the CYD has too little memory. Tried on Tessera's own bench, which runs the real firmware on a computer: the
+For every screen with PSRAM; the CYD has too little memory. Runs on a Guition 4-inch, and was tried on Tessera's own bench, which runs the real firmware on a computer: the
 Guition 4-inch (480 x 480) and the Waveshare 7-inch (800 x 480).
 
 ## Privacy

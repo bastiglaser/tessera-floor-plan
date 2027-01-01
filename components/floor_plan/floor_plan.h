@@ -17,12 +17,18 @@ class FloorPlan : public Component, public tessera::Plugin {
   char mark() const { return text("decimal_mark")[0]; }
 
   Plan *open_plan = nullptr;   // what the open card shows
-  int open_room = -1;          // -1: every lamp of the plan
+  int open_room = -1;          // ALL_LAMPS: every lamp of the plan
+  static constexpr int ALL_LAMPS = -2;
+
+  // A finger on the screen starts this timer of Home Assistant, so what turns its pages by itself can wait.
+  void on_press() override;
+  char timer[49] = "";
 
  private:
   static constexpr int MAX_PLANS = 4;
   Plan *plan_[MAX_PLANS] = {};
   int tile_[MAX_PLANS] = {};
+  uint32_t pressed_ = 0;
 };
 
 }  // namespace esphome::floor_plan

@@ -23,5 +23,9 @@ int main() {
   char small[5]; copy(small, sizeof(small), "abcü"); OK(!strcmp(small, "abc")); copy(small, sizeof(small), "abü"); OK(!strcmp(small, "abü"));
   OK(degrees(20.17f, ',', false) == "20,2°"); OK(degrees(21, '.', true) == "21°"); OK(degrees(21, '.', false) == "21.0°"); OK(degrees(20.5f, '.', true) == "20.5°"); OK(degrees(NAN, '.', true) == "-");
   Heater h; OK(stepped(h, 21, 1) == 21.5f); OK(stepped(h, 30, 1) == 30); OK(stepped(h, 5, -1) == 5); h.step = 1; OK(stepped(h, 20.4f, 1) == 21);
+  p.clear(); for (const char *l : {"B|lamp|2|3 on", "Z|1|B", "Z|0|M", "R|0|0|50|50|Hall", "N|1", "M|20|30", "+|50|0|10|90", "R|60|0|9|9|Shed", "N|0", "T|3"}) p.line(l);
+  OK(p.feet == 1 && !strcmp(p.foot[0].value, "3 on") && p.foot[0].tone == 2); OK(p.people == 2 && p.person[0].home && !p.person[1].home && !strcmp(p.person[1].letter, "M"));
+  OK(p.room[0].named == 1 && p.room[0].plate_x == 20 && p.room[0].plate_y == 30); OK(p.room_at(55, 80) == 0 && p.room_at(10, 80) == -1 && p.room_at(61, 1) == 1); OK(p.room[1].named == 0 && std::isnan(p.room[1].plate_x));
+  for (int i = 0; i < 20; ++i) { p.line("B|a|0|b"); p.line("Z|1|x"); p.line("+|0|0|1|1"); } OK(p.feet == MAX_FOOT && p.people == MAX_PEOPLE && p.parts == MAX_PARTS);
   printf("%d checks, %d failed\n", n, bad); return bad != 0;
 }
