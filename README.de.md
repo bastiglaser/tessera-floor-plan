@@ -38,8 +38,6 @@ noch einmal hinzu. Pläne und Bilder sind in den Backups von Home Assistant enth
 Nur für alle, die lieber YAML schreiben oder den Marketplace nicht nutzen können. Die [Einrichtungsseite im Web](https://bastiglaser.github.io/tessera-floor-plan/) schreibt
 die Datei und zeichnet das Bild im Browser; die Schritte hier machen alles von Hand.
 
-## Einrichten von Hand
-
 Du brauchst vier Dinge: das Plugin, ein Bild, eine Datei und einen Sensor. Zum Ausprobieren nimm zuerst das Beispielbild
 [`examples/floorplan.png`](examples/floorplan.png).
 
@@ -116,7 +114,8 @@ Bis zu sechs, je ein Block in `values`: `label` und `value` (je bis 16 Zeichen),
 ## Gut zu wissen
 
 - **Grenzen.** 12 Räume, 32 Lampen und Steckdosen, 24 Tasten je Raumkarte, 6 Werte. Eine Kachel bekommt rund 2,6 KB, lange Entitätsnamen füllen sie
-  schneller; was nicht passt, fehlt am Ende der Liste. Eine Entität darf bis zu 47 Zeichen lang sein.
+  schneller; was nicht passt, fehlt am Ende der Liste. Eine Entität darf bis zu 47 Zeichen lang sein;
+  Lampen, Steckdosen und Thermostate mit längerer ID werden angezeigt, lassen sich aber nicht schalten.
 - **Licht je Lampe.** Das Plugin zeigt das Bild, das der Sensor nennt. Home Assistant darf es also selbst zeichnen: Ein Template-Sensor mit den Lampen
   als Auslöser startet einen `shell_command`, der das Bild schreibt, und hängt den Zustand der Lampen an die `url` des Bildes (`?v=...`). Den Schatten dann auf 0.
 - **Anderes Bild bei Nacht.** die `url` des Bildes darf eine Vorlage sein:

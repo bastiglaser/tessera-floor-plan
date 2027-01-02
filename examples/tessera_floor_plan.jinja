@@ -5,13 +5,16 @@
 {{ (text | string | replace('|', '/') | replace('\n', ' '))[:length] }}
 {%- endmacro -%}
 
+{#- The screen cuts a text at 48 bytes. Half an id could be another device's, so a longer one stays away: shown, not switched. -#}
+{%- macro _target(id) -%}{{ '@' ~ id if id | length < 48 else '' }}{%- endmacro -%}
+
 {%- macro plan(rooms, values=[], foot=[], people=[]) -%}
 {%- set ns = namespace(out=[]) -%}
 {%- for v in values[:6] -%}
-  {%- set ns.out = ns.out + ['V|' ~ v.icon | default('home') ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.label, 16) ~ '|' ~ _clean(v.value, 16)] -%}
+  {%- set ns.out = ns.out + ['V|' ~ _clean(v.icon | default('home'), 15) ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.label, 16) ~ '|' ~ _clean(v.value, 16)] -%}
 {%- endfor -%}
 {%- for v in foot[:4] -%}
-  {%- set ns.out = ns.out + ['B|' ~ v.icon | default('home') ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.value, 16)] -%}
+  {%- set ns.out = ns.out + ['B|' ~ _clean(v.icon | default('home'), 15) ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.value, 16)] -%}
 {%- endfor -%}
 {%- for p in people[:4] -%}
   {%- set ns.out = ns.out + ['Z|' ~ (1 if is_state(p.entity, 'home') else 0) ~ '|' ~ _clean(p.letter, 1)] -%}
@@ -44,13 +47,13 @@
   {%- if r.climate is defined -%}
     {%- set c = r.climate -%}
     {%- set ns.out = ns.out + ['H|' ~ states(c) ~ '|' ~ state_attr(c, 'temperature') ~ '|' ~ state_attr(c, 'hvac_action') ~ '|'
-                               ~ state_attr(c, 'min_temp') ~ '|' ~ state_attr(c, 'max_temp') ~ '|' ~ state_attr(c, 'target_temp_step'), '@' ~ c] -%}
+                               ~ state_attr(c, 'min_temp') ~ '|' ~ state_attr(c, 'max_temp') ~ '|' ~ state_attr(c, 'target_temp_step'), _target(c)] -%}
   {%- elif r.heater is defined -%}
     {%- set ns.out = ns.out + ['F|' ~ (1 if is_state(r.heater, 'on') else 0)] -%}
   {%- endif -%}
   {%- for kind, list in [('L', r.lights | default({})), ('P', r.sockets | default({}))] -%}
     {%- for name, id in list.items() -%}
-      {%- set ns.out = ns.out + [kind ~ '|' ~ states(id) ~ '|' ~ _clean(name, 24), '@' ~ id] -%}
+      {%- set ns.out = ns.out + [kind ~ '|' ~ _clean(states(id), 12) ~ '|' ~ _clean(name, 24), _target(id)] -%}
     {%- endfor -%}
   {%- endfor -%}
 {%- endfor -%}

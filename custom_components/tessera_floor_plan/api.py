@@ -35,7 +35,8 @@ def _picture(value: Any) -> bytes:
 
 PERCENT = vol.All(vol.Coerce(float), vol.Range(min=-50, max=150))
 PLACE = vol.All([PERCENT], vol.Length(min=4, max=4))
-DEVICES = vol.Schema({vol.All(cv.string, vol.Length(max=64)): cv.entity_id})
+MANY = vol.Length(max=100)  # more than a screen holds, and few enough for Home Assistant to work out with every change
+DEVICES = vol.All(vol.Schema({vol.All(cv.string, vol.Length(max=64)): cv.entity_id}), MANY)
 TEXT = vol.All(cv.string, vol.Length(max=64))
 TOP = {vol.Required("icon"): TEXT, vol.Required("tone"): vol.All(int, vol.Range(min=0, max=4))}
 # What the macro takes (tessera_floor_plan.jinja), entities in place of values.
@@ -46,14 +47,14 @@ PLAN = vol.Schema(
                 {
                     vol.Required("name"): TEXT,
                     vol.Required("at"): PLACE,
-                    vol.Optional("more"): [PLACE],
+                    vol.Optional("more"): vol.All([PLACE], vol.Length(max=12)),
                     vol.Optional("plate"): vol.In(["name", "none"]),
                     vol.Optional("plate_at"): vol.All([PERCENT], vol.Length(min=2, max=2)),
                     vol.Optional("temperature"): cv.entity_id,
                     vol.Optional("climate"): cv.entity_id,
                     vol.Optional("air"): cv.entity_id,
                     vol.Optional("air_when"): TEXT,
-                    vol.Optional("window"): [cv.entity_id],
+                    vol.Optional("window"): vol.All([cv.entity_id], MANY),
                     vol.Optional("lights"): DEVICES,
                     vol.Optional("sockets"): DEVICES,
                 }

@@ -4,7 +4,7 @@
 'use strict';
 const HOME = (window.frameElement && window.frameElement.home) || null;   // what panel.js offers; null on the web
 // The same macro as examples/tessera_floor_plan.jinja (test/macro.py holds them together).
-const MACRO = "{%- macro _clean(text, length) -%}\n{{ (text | string | replace('|', '/') | replace('\\n', ' '))[:length] }}\n{%- endmacro -%}\n\n{%- macro plan(rooms, values=[], foot=[], people=[]) -%}\n{%- set ns = namespace(out=[]) -%}\n{%- for v in values[:6] -%}\n  {%- set ns.out = ns.out + ['V|' ~ v.icon | default('home') ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.label, 16) ~ '|' ~ _clean(v.value, 16)] -%}\n{%- endfor -%}\n{%- for v in foot[:4] -%}\n  {%- set ns.out = ns.out + ['B|' ~ v.icon | default('home') ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.value, 16)] -%}\n{%- endfor -%}\n{%- for p in people[:4] -%}\n  {%- set ns.out = ns.out + ['Z|' ~ (1 if is_state(p.entity, 'home') else 0) ~ '|' ~ _clean(p.letter, 1)] -%}\n{%- endfor -%}\n{%- for r in rooms[:12] -%}\n  {%- set at = r.at -%}\n  {%- set ns.out = ns.out + ['R|' ~ at[0] ~ '|' ~ at[1] ~ '|' ~ at[2] ~ '|' ~ at[3] ~ '|' ~ _clean(r.name, 24)] -%}\n  {%- for more in r.more | default([]) -%}\n    {%- set ns.out = ns.out + ['+|' ~ more[0] ~ '|' ~ more[1] ~ '|' ~ more[2] ~ '|' ~ more[3]] -%}\n  {%- endfor -%}\n  {%- if r.plate_at is defined -%}\n    {%- set ns.out = ns.out + ['M|' ~ r.plate_at[0] ~ '|' ~ r.plate_at[1]] -%}\n  {%- endif -%}\n  {%- if r.plate is defined -%}\n    {%- set ns.out = ns.out + ['N|' ~ (1 if r.plate == 'name' else 0)] -%}\n  {%- endif -%}\n  {%- set degrees = states(r.temperature) if r.temperature is defined else\n                    (state_attr(r.climate, 'current_temperature') if r.climate is defined else none) -%}\n  {%- if degrees | float(none) is not none -%}\n    {%- set ns.out = ns.out + ['T|' ~ degrees | float | round(1)] -%}\n  {%- endif -%}\n  {%- if r.window is defined -%}\n    {%- set windows = [r.window] if r.window is string else r.window -%}\n    {%- set ns.out = ns.out + ['W|' ~ (1 if windows | select('is_state', ['on', 'open']) | list else 0)] -%}\n  {%- endif -%}\n  {%- if r.air is defined -%}\n    {%- set air = states(r.air) -%}\n    {%- set ns.out = ns.out + ['A|' ~ (1 if air == 'on' or (r.air_when is defined and r.air_when in air) else 0)] -%}\n  {%- endif -%}\n  {%- if r.climate is defined -%}\n    {%- set c = r.climate -%}\n    {%- set ns.out = ns.out + ['H|' ~ states(c) ~ '|' ~ state_attr(c, 'temperature') ~ '|' ~ state_attr(c, 'hvac_action') ~ '|'\n                               ~ state_attr(c, 'min_temp') ~ '|' ~ state_attr(c, 'max_temp') ~ '|' ~ state_attr(c, 'target_temp_step'), '@' ~ c] -%}\n  {%- elif r.heater is defined -%}\n    {%- set ns.out = ns.out + ['F|' ~ (1 if is_state(r.heater, 'on') else 0)] -%}\n  {%- endif -%}\n  {%- for kind, list in [('L', r.lights | default({})), ('P', r.sockets | default({}))] -%}\n    {%- for name, id in list.items() -%}\n      {%- set ns.out = ns.out + [kind ~ '|' ~ states(id) ~ '|' ~ _clean(name, 24), '@' ~ id] -%}\n    {%- endfor -%}\n  {%- endfor -%}\n{%- endfor -%}\n{{ ns.out }}\n{%- endmacro -%}";
+const MACRO = "{%- macro _clean(text, length) -%}\n{{ (text | string | replace('|', '/') | replace('\\n', ' '))[:length] }}\n{%- endmacro -%}\n\n{%- macro _target(id) -%}{{ '@' ~ id if id | length < 48 else '' }}{%- endmacro -%}\n\n{%- macro plan(rooms, values=[], foot=[], people=[]) -%}\n{%- set ns = namespace(out=[]) -%}\n{%- for v in values[:6] -%}\n  {%- set ns.out = ns.out + ['V|' ~ _clean(v.icon | default('home'), 15) ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.label, 16) ~ '|' ~ _clean(v.value, 16)] -%}\n{%- endfor -%}\n{%- for v in foot[:4] -%}\n  {%- set ns.out = ns.out + ['B|' ~ _clean(v.icon | default('home'), 15) ~ '|' ~ v.tone | default(0) ~ '|' ~ _clean(v.value, 16)] -%}\n{%- endfor -%}\n{%- for p in people[:4] -%}\n  {%- set ns.out = ns.out + ['Z|' ~ (1 if is_state(p.entity, 'home') else 0) ~ '|' ~ _clean(p.letter, 1)] -%}\n{%- endfor -%}\n{%- for r in rooms[:12] -%}\n  {%- set at = r.at -%}\n  {%- set ns.out = ns.out + ['R|' ~ at[0] ~ '|' ~ at[1] ~ '|' ~ at[2] ~ '|' ~ at[3] ~ '|' ~ _clean(r.name, 24)] -%}\n  {%- for more in r.more | default([]) -%}\n    {%- set ns.out = ns.out + ['+|' ~ more[0] ~ '|' ~ more[1] ~ '|' ~ more[2] ~ '|' ~ more[3]] -%}\n  {%- endfor -%}\n  {%- if r.plate_at is defined -%}\n    {%- set ns.out = ns.out + ['M|' ~ r.plate_at[0] ~ '|' ~ r.plate_at[1]] -%}\n  {%- endif -%}\n  {%- if r.plate is defined -%}\n    {%- set ns.out = ns.out + ['N|' ~ (1 if r.plate == 'name' else 0)] -%}\n  {%- endif -%}\n  {%- set degrees = states(r.temperature) if r.temperature is defined else\n                    (state_attr(r.climate, 'current_temperature') if r.climate is defined else none) -%}\n  {%- if degrees | float(none) is not none -%}\n    {%- set ns.out = ns.out + ['T|' ~ degrees | float | round(1)] -%}\n  {%- endif -%}\n  {%- if r.window is defined -%}\n    {%- set windows = [r.window] if r.window is string else r.window -%}\n    {%- set ns.out = ns.out + ['W|' ~ (1 if windows | select('is_state', ['on', 'open']) | list else 0)] -%}\n  {%- endif -%}\n  {%- if r.air is defined -%}\n    {%- set air = states(r.air) -%}\n    {%- set ns.out = ns.out + ['A|' ~ (1 if air == 'on' or (r.air_when is defined and r.air_when in air) else 0)] -%}\n  {%- endif -%}\n  {%- if r.climate is defined -%}\n    {%- set c = r.climate -%}\n    {%- set ns.out = ns.out + ['H|' ~ states(c) ~ '|' ~ state_attr(c, 'temperature') ~ '|' ~ state_attr(c, 'hvac_action') ~ '|'\n                               ~ state_attr(c, 'min_temp') ~ '|' ~ state_attr(c, 'max_temp') ~ '|' ~ state_attr(c, 'target_temp_step'), _target(c)] -%}\n  {%- elif r.heater is defined -%}\n    {%- set ns.out = ns.out + ['F|' ~ (1 if is_state(r.heater, 'on') else 0)] -%}\n  {%- endif -%}\n  {%- for kind, list in [('L', r.lights | default({})), ('P', r.sockets | default({}))] -%}\n    {%- for name, id in list.items() -%}\n      {%- set ns.out = ns.out + [kind ~ '|' ~ _clean(states(id), 12) ~ '|' ~ _clean(name, 24), _target(id)] -%}\n    {%- endfor -%}\n  {%- endfor -%}\n{%- endfor -%}\n{{ ns.out }}\n{%- endmacro -%}";
 // What Home Assistant answers with its areas and what is in them. A switch counts when it is the device itself.
 const ASK = `{%- set ns = namespace(a=[], v=[]) -%}
 {%- for a in areas() -%}
@@ -38,9 +38,9 @@ const WORDS = {
     s3: '3. Download', s3p: 'Choose up to six values to show above the plan, if you like.', value: 'Value', label: 'Label', icon: 'Icon', make: 'Make the picture and the sensor', noRooms: 'Add a room first.', dlPng: 'Picture', dlYaml: 'Sensor', badId: id => `This is not an entity: ${id}`, no3d: 'This browser cannot draw in 3D. Use your own picture, or another browser.',
     steps: s => ['Save both files. Put <code>floorplan.png</code> in <code>/config/www/</code> and <code>tessera_floor_plan.yaml</code> in <code>/config/packages/</code>. Make the folders if they are not there.', 'Only the first time, add this to <code>configuration.yaml</code> (with a <code>homeassistant:</code> already there, add the second line under it):<pre>homeassistant:\n  packages: !include_dir_named packages</pre>', 'Restart Home Assistant.', `In Tessera, add the plugin, place <b>Floor plan</b> on a page of its own, choose <code>sensor.tessera_floor_plan</code> and set the shape of the picture to <b>${s} %</b>.`],
     privacy: 'Everything happens in your browser. Nothing you enter leaves this page.',
-    windows: 'Windows and doors', plate: 'Label on the picture', plates: { '': 'Temperature and icons', name: 'With the name', none: 'No label' }, spot: 'Place the label myself', form: 'Shape', forms: { rect: 'Rectangle', L: 'L shape', T: 'T shape', U: 'U shape', free: 'My own shape' }, turn: 'Turn', formHelp: 'Drag the round corners. A plus adds a corner there; a corner dragged onto the next one goes away.', corner: 'Corner', addCorner: 'Add a corner here', parts: 'The screen takes 12 parts for all rooms together. Give a room a simpler shape.', dropPart: 'Remove the last part', part: 'part', choose: 'Choose …', here: 'In this room', all: 'All',
+    windows: 'Windows and doors', plate: 'Label on the picture', plates: { '': 'Temperature and icons', name: 'With the name', none: 'No label' }, spot: 'Place the label myself', form: 'Shape', forms: { rect: 'Rectangle', L: 'L shape', T: 'T shape', U: 'U shape', free: 'My own shape' }, turn: 'Turn', formHelp: 'Drag the round corners. A plus adds a corner there; a corner dragged onto the next one goes away.', corner: 'Corner', addCorner: 'Add a corner here', parts: 'The screen takes 12 parts for all rooms together. Give a room a simpler shape.', dropPart: 'Remove the last part', part: 'part', badPhoto: 'This browser cannot read that picture. Take a PNG or a JPEG.', long: n => `${n} of your devices have an id of more than 47 letters. The screen shows them but cannot switch them; give them a shorter id in Home Assistant.`, choose: 'Choose …', here: 'In this room', all: 'All',
     foot: 'Under the plan, up to four', lampsOn: 'Lamps that are on (a tap opens all lamps)', people: 'People, up to four', letter: 'Letter',
-    home: { title: 'Floor plan', intro: 'Your home as a picture for a Tessera screen. Take your rooms over, put them in place, save.', s1: '1. Rooms', s1p: 'Your areas come with their lamps, thermostats, sensors and sockets. Taking them over again starts the plan afresh; nothing counts until you save.', fetch: 'Take my rooms over', failed: 'Home Assistant did not answer. Try again.',
+    home: { title: 'Floor plan', intro: 'Your home as a picture for a Tessera screen. Take your rooms over, put them in place, save.', s1: '1. Rooms', s1p: 'Your areas come with their lamps, thermostats, sensors and sockets. Taking them over again starts the plan afresh; nothing counts until you save.', fetch: 'Take my rooms over', failed: 'Home Assistant did not answer. Try again.', lost: 'Your own picture did not load. Reload this page, choose it again or let the page draw one. Until then nothing is saved, so the old one stays.',
       s3: '3. Save', make: 'Save', saving: 'Saving …', menu: 'Menu', which: 'Plan', privacy: 'The picture and your rooms stay in your Home Assistant.', noSave: why => `Not saved: ${why}`, big: 'Saved, but the plan is too large for one tile: the screen may leave out the last devices. Untick what you do not need, or split the home into two plans.',
       steps: (s, sensor) => ['Saved. Home Assistant keeps the picture and the sensor up to date by itself.', `The first time: in Tessera, add the plugin, place <b>Floor plan</b> on a page of its own and choose <code>${sensor}</code>.`, `There, set the shape of the picture to <b>${s} %</b>.`] } },
   de: {
@@ -53,14 +53,15 @@ const WORDS = {
     s3: '3. Herunterladen', s3p: 'Wenn du magst, wähle bis zu sechs Werte, die über dem Grundriss stehen.', value: 'Wert', label: 'Beschriftung', icon: 'Icon', make: 'Bild und Sensor erstellen', noRooms: 'Lege zuerst einen Raum an.', dlPng: 'Bild', dlYaml: 'Sensor', badId: id => `Das ist keine Entität: ${id}`, no3d: 'Dieser Browser kann nicht in 3D zeichnen. Nimm ein eigenes Bild oder einen anderen Browser.',
     steps: s => ['Beide Dateien speichern. <code>floorplan.png</code> nach <code>/config/www/</code> und <code>tessera_floor_plan.yaml</code> nach <code>/config/packages/</code> legen. Fehlende Ordner anlegen.', 'Nur beim ersten Mal in die <code>configuration.yaml</code> eintragen (gibt es <code>homeassistant:</code> schon, nur die zweite Zeile darunter):<pre>homeassistant:\n  packages: !include_dir_named packages</pre>', 'Home Assistant neu starten.', `In Tessera das Plugin hinzufügen, <b>Grundriss</b> auf eine eigene Seite legen, <code>sensor.tessera_floor_plan</code> wählen und die Form des Bildes auf <b>${s} %</b> stellen.`],
     privacy: 'Alles passiert in deinem Browser. Was du einträgst, verlässt diese Seite nicht.',
-    windows: 'Fenster und Türen', plate: 'Schild im Bild', plates: { '': 'Temperatur und Icons', name: 'Mit Namen', none: 'Kein Schild' }, spot: 'Schild selbst platzieren', form: 'Form', forms: { rect: 'Rechteck', L: 'L-Form', T: 'T-Form', U: 'U-Form', free: 'Eigene Form' }, turn: 'Drehen', formHelp: 'Zieh die runden Ecken. Ein Plus fügt dort eine Ecke ein; eine Ecke, die du auf die nächste ziehst, verschwindet.', corner: 'Ecke', addCorner: 'Hier eine Ecke einfügen', parts: 'Das Display fasst 12 Raumteile für alle Räume zusammen. Gib einem Raum eine einfachere Form.', dropPart: 'Letzten Raumteil entfernen', part: 'Teil', choose: 'Auswählen …', here: 'In diesem Raum', all: 'Alle',
+    windows: 'Fenster und Türen', plate: 'Schild im Bild', plates: { '': 'Temperatur und Icons', name: 'Mit Namen', none: 'Kein Schild' }, spot: 'Schild selbst platzieren', form: 'Form', forms: { rect: 'Rechteck', L: 'L-Form', T: 'T-Form', U: 'U-Form', free: 'Eigene Form' }, turn: 'Drehen', formHelp: 'Zieh die runden Ecken. Ein Plus fügt dort eine Ecke ein; eine Ecke, die du auf die nächste ziehst, verschwindet.', corner: 'Ecke', addCorner: 'Hier eine Ecke einfügen', parts: 'Das Display fasst 12 Raumteile für alle Räume zusammen. Gib einem Raum eine einfachere Form.', dropPart: 'Letzten Raumteil entfernen', part: 'Teil', badPhoto: 'Dieses Bild kann der Browser nicht lesen. Nimm ein PNG oder JPEG.', long: n => `${n} deiner Geräte haben eine ID mit mehr als 47 Zeichen. Das Display zeigt sie, kann sie aber nicht schalten; gib ihnen in Home Assistant eine kürzere ID.`, choose: 'Auswählen …', here: 'In diesem Raum', all: 'Alle',
     foot: 'Unter dem Grundriss, bis zu vier', lampsOn: 'Lampen, die an sind (Tipp öffnet alle Lampen)', people: 'Personen, bis zu vier', icons: { home: 'Haus', power: 'Leistung', energy: 'Energie', grid: 'Stromnetz', temperature: 'Temperatur', waste: 'Müll', plant: 'Pflanze', solar: 'Solar', battery: 'Batterie', lamp: 'Lampe', air: 'Luft', window: 'Fenster', heating: 'Heizung', plug: 'Steckdose' }, letter: 'Buchstabe',
-    home: { title: 'Grundriss', intro: 'Dein Zuhause als Bild für ein Tessera-Display. Räume übernehmen, zurechtschieben, speichern.', s1: '1. Räume', s1p: 'Deine Bereiche kommen mit Lampen, Thermostaten, Sensoren und Steckdosen. Erneutes Übernehmen fängt den Grundriss neu an; gültig wird alles erst beim Speichern.', fetch: 'Meine Räume übernehmen', failed: 'Home Assistant hat nicht geantwortet. Versuch es noch einmal.',
+    home: { title: 'Grundriss', intro: 'Dein Zuhause als Bild für ein Tessera-Display. Räume übernehmen, zurechtschieben, speichern.', s1: '1. Räume', s1p: 'Deine Bereiche kommen mit Lampen, Thermostaten, Sensoren und Steckdosen. Erneutes Übernehmen fängt den Grundriss neu an; gültig wird alles erst beim Speichern.', fetch: 'Meine Räume übernehmen', failed: 'Home Assistant hat nicht geantwortet. Versuch es noch einmal.', lost: 'Dein eigenes Bild wurde nicht geladen. Lade die Seite neu, wähle es noch einmal oder lass eins zeichnen. Bis dahin wird nichts gespeichert, das alte bleibt also erhalten.',
       s3: '3. Speichern', make: 'Speichern', saving: 'Speichert …', menu: 'Menü', which: 'Grundriss', privacy: 'Bild und Räume bleiben in deinem Home Assistant.', noSave: why => `Nicht gespeichert: ${why}`, big: 'Gespeichert, aber der Grundriss ist zu groß für eine Kachel: Das Display lässt womöglich die letzten Geräte weg. Nimm Haken heraus, die du nicht brauchst, oder teile die Wohnung auf zwei Grundrisse auf.',
       steps: (s, sensor) => ['Gespeichert. Home Assistant hält Bild und Sensor von selbst aktuell.', `Beim ersten Mal: in Tessera das Plugin hinzufügen, <b>Grundriss</b> auf eine eigene Seite legen und <code>${sensor}</code> wählen.`, `Dort die Form des Bildes auf <b>${s} %</b> stellen.`] } } };
 
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const cut = (s, most) => [...String(s)].slice(0, most).join('');   // whole letters: half an emoji is no text Home Assistant takes
 const ENTITY = /^[a-z_]+\.[a-z0-9_]+$/;
 const CAREFUL = /k(ü|ue)hl|gefrier|fridge|freezer|router|nas\b|server|wasch|wash|trockner|dryer|sp(ü|ue)l|dish|heiz|heat|pump|switch\b|aqua/i;
 const ICONS = ['home', 'power', 'energy', 'grid', 'temperature', 'waste', 'plant', 'solar', 'battery', 'lamp', 'air', 'window', 'heating', 'plug'];
@@ -143,7 +144,9 @@ function reshape(r, points) {
   if (w < 5 || h < 5) return false;
   const side = points.map((p, i) => [p, points[(i + 1) % points.length]]), between = (v, a, b) => v > Math.min(a, b) && v < Math.max(a, b);
   const cross = ([a, b], [c, d]) => a[1] === b[1] && c[0] === d[0] && between(c[0], a[0], b[0]) && between(a[1], c[1], d[1]);
-  if (side.some(s => side.some(o => cross(s, o)))) return false;
+  // Two sides on one line, one over the other: the room would fold over itself. Neighbours may; `tidy` takes that away.
+  const over = ([a, b], [c, d]) => [0, 1].some(k => a[k] === b[k] && c[k] === d[k] && a[k] === c[k] && Math.min(Math.max(a[1 - k], b[1 - k]), Math.max(c[1 - k], d[1 - k])) > Math.max(Math.min(a[1 - k], b[1 - k]), Math.min(c[1 - k], d[1 - k])));
+  if (side.some((s, i) => side.some((o, k) => cross(s, o) || (k > i + 1 && k - i < side.length - 1 && over(s, o))))) return false;
   Object.assign(r, { x, y, w, h, shape: points.map(p => [(p[0] - x) / w, (p[1] - y) / h]) });
   return true;
 }
@@ -284,7 +287,7 @@ function panel() {
   const key = (text, act) => { const b = el('button', { type: 'button', textContent: text }); b.onclick = () => { act(); draw(); panel(); }; return b; };
   const name = el('input', { value: r.name, maxLength: 24 });
   name.oninput = () => { r.name = name.value; const b = boxes.get(r); if (b) b.firstChild.textContent = r.name || ' '; };
-  const when = el('input', { value: r.airWhen }); when.oninput = () => { r.airWhen = when.value.trim(); };
+  const when = el('input', { value: r.airWhen, maxLength: 64 }); when.oninput = () => { r.airWhen = when.value.trim(); };
   const spot = el('input', { type: 'checkbox', checked: !!r.spot }); spot.onchange = () => { r.spot = spot.checked ? { x: snap(r.x + r.w / 2), y: snap(r.y + r.h / 2) } : null; draw(); };
   const { free, ...ready } = t().forms, form = pickWord(r.form === 'free' ? { ...ready, free } : ready, r.form, v => {
     if (v === 'free') return;
@@ -307,9 +310,9 @@ function values() {
   const rows = (all, most, takes, fresh, rest, home = all) => (all.length < most ? [...all, fresh] : all).map(v => {
     const set = id => {
       v.id = id; if (id && !home.includes(v)) home.push(v); if (!id && home.includes(v)) home.splice(home.indexOf(v), 1);
-      if (id && v.label === '') v.label = nameOf(id).slice(0, 16);
+      if (id && v.label === '') v.label = cut(nameOf(id), 16);
       const kind = ((HOME && id && HOME.entities().find(x => x.id === id)) || {}).kind; if (v.icon === 'home' && ICONS.includes(kind)) v.icon = kind;
-      if (id && v.letter === '') v.letter = (nameOf(id) || id.split('.')[1] || '').slice(0, 1).toUpperCase();
+      if (id && v.letter === '') v.letter = cut(nameOf(id) || id.split('.')[1] || '', 1).toUpperCase();
       values();
     };
     const id = entity(takes, [], v.id, set, takes === 'person' ? 'person.…' : 'sensor.…', t().choose); id.ariaLabel = t().value;
@@ -402,26 +405,27 @@ function furnish(o, box) {
 
 // ---- the sensor ----
 // A text inside the template: quotes of its own, and no mark that ends the template.
-const q = s => "'" + String(s).replace(/\\/g, '').replace(/'/g, "\\'").replace(/[{}%#\r\n|]/g, ' ').trim() + "'";
+const plain = s => String(s).replace(/\\/g, '').replace(/[{}%#|\x00-\x1f\x7f-\x9f\u2028\u2029]/g, ' ').trim();   // the last ones end a line in YAML
+const q = s => "'" + plain(s).replace(/'/g, "\\'") + "'";
 // What the macro takes, as plain data: custom_components/tessera_floor_plan saves it as it is.
 function plan(places) {
   const round = a => a.map(v => +v.toFixed(1)), tone = { power: 1, solar: 2, battery: 4, lamp: 1 };
   return {
     rooms: rooms.map((r, i) => {
-      const o = { name: r.name.trim() || t().room, at: round(places[i].at) }, windows = r.windows.filter(d => d.on).map(d => d.id);
+      const o = { name: cut(r.name.trim(), 24) || t().room, at: round(places[i].at) }, windows = r.windows.filter(d => d.on).map(d => d.id);
       if (places[i].more.length) o.more = places[i].more.map(round);
       if (r.plate) o.plate = r.plate;
       if (places[i].spot && r.plate !== 'none') o.plate_at = round(places[i].spot);
       for (const k of ['temperature', 'climate', 'air']) if (r[k]) o[k] = r[k];
-      if (r.air && r.airWhen) o.air_when = r.airWhen;
+      if (r.air && r.airWhen) o.air_when = cut(r.airWhen, 64);
       if (windows.length) o.window = windows;
       for (const k of ['lights', 'sockets']) {
-        const used = {}; r[k].filter(d => d.on).forEach(d => { let n = d.name.slice(0, 24); for (let c = 2; used[n]; ++c) n = `${d.name.slice(0, 21)} ${c}`; used[n] = d.id; });
+        const used = Object.create(null); r[k].filter(d => d.on).forEach(d => { const name = HOME ? d.name : plain(d.name); let n = cut(name, 24); for (let c = 2; used[n]; ++c) n = `${cut(name, 21)} ${c}`; used[n] = d.id; });
         if (Object.keys(used).length) o[k] = used;
       }
       return o;
     }),
-    values: chosen.map(v => ({ icon: v.icon, tone: tone[v.icon] || 0, label: v.label || v.id.split('.')[1], entity: v.id })),
+    values: chosen.map(v => ({ icon: v.icon, tone: tone[v.icon] || 0, label: cut(v.label || v.id.split('.')[1], 16), entity: v.id })),
     foot: foot.map(v => ({ icon: v.icon, tone: tone[v.icon] || 0, entity: v.id })),
     people: people.map(v => ({ letter: v.letter || '?', entity: v.id })) };
 }
@@ -475,39 +479,51 @@ async function make() {
   $('shot').src = link('dlPng', png);
   link('dlYaml', new Blob([sensor(places, Math.floor(Date.now() / 1000))], { type: 'text/yaml' }));
   $('steps').innerHTML = t().steps(shape).map(s => `<li>${s}</li>`).join('');   // the page's own words and one number
-  $('done').hidden = false; $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  say(tooLong()); $('done').hidden = false; $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// How many devices the screen can show but not switch (the macro's _target).
+const tooLong = () => { const n = rooms.flatMap(r => [r.climate, ...[...r.lights, ...r.sockets].filter(d => d.on).map(d => d.id)]).filter(id => id.length > 47).length; return n ? t().long(n) : ''; };
+// Saving waits while a plan is being opened or saved, and while its own picture is missing: it would replace what is kept.
+let opening = 0, loading = false, saving = false, failed = false, lost = false;
+const ready = () => { $('make').disabled = loading || saving || failed || lost; };
 // Saves in Home Assistant. A picture of one's own goes only when it is new, so it is not packed again each time.
 async function keep(canvas, places, shape, say) {
-  const ask = { design: { rooms, chosen, foot, people, photo: !!photo }, plan: plan(places) };
+  const turn = opening, sent = photo, ask = { design: { rooms, chosen, foot, people, photo: !!photo }, plan: plan(places) };
   if (!photo || photo.fresh) ask.picture = canvas.toDataURL(photo ? 'image/jpeg' : 'image/png', 0.9).split(',')[1];
-  $('make').disabled = true; say(t().saving);
+  saving = true; ready(); say(t().saving);
   try {
     const got = await HOME.save(ask);
-    if (photo) photo.fresh = false;
-    say(got.bytes > BUDGET ? t().big : '');
+    if (sent) sent.fresh = false;
+    if (turn !== opening) return say('');   // another plan is on the page by now
+    say([got.bytes > BUDGET ? t().big : '', tooLong()].filter(Boolean).join(' '));
     $('shot').src = canvas.toDataURL('image/jpeg', 0.9);
     $('steps').innerHTML = t().steps(shape, got.sensor).map(s => `<li>${s}</li>`).join('');   // the page's own words, a number and an entity id
     $('done').hidden = false; $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (e) { say(t().noSave(e && e.message || e)); } finally { $('make').disabled = false; }
+  } catch (e) { say(t().noSave(e && e.message || e)); } finally { saving = false; ready(); }
 }
 async function fetchRooms() {
-  $('pasteMsg').textContent = '';
-  try { $('pasteMsg').textContent = take(await HOME.ask(ASK)); } catch (e) { console.error(e); $('pasteMsg').textContent = t().failed; }
+  const turn = opening; $('pasteMsg').textContent = '';
+  try { const answer = await HOME.ask(ASK); if (turn === opening) $('pasteMsg').textContent = take(answer); } catch (e) { console.error(e); if (turn === opening) $('pasteMsg').textContent = t().failed; }
 }
 // What was saved, with the lamps and sockets that came to its areas since, unticked.
 async function openPlan() {
-  const saved = await HOME.load();
-  rooms = []; chosen = []; foot = []; people = []; photo = null; picked = -1; $('done').hidden = true; $('pasteMsg').textContent = ''; $('noPhoto').hidden = true;
-  if (!saved.design || !saved.design.rooms) { draw(); panel(); values(); return fetchRooms(); }
-  ({ chosen, foot, people } = saved.design); rooms = saved.design.rooms.map(room);
-  if (saved.design.photo && saved.picture) await new Promise(done => {
-    const img = new Image(); img.onerror = done; img.onload = () => { usePhoto(img, img.width, img.height, false); done(); }; img.src = saved.picture;
-  });
-  draw(); panel(); values();
+  const turn = ++opening; loading = true; failed = lost = false; ready(); $('makeMsg').textContent = '';
+  rooms = []; chosen = []; foot = []; people = []; photo = null; picked = -1; $('done').hidden = true; $('pasteMsg').textContent = ''; $('noPhoto').hidden = true; draw(); panel(); values();
+  let saved;
+  try { saved = await HOME.load(); } catch (e) { console.error(e); if (turn === opening) { loading = false; failed = true; ready(); $('pasteMsg').textContent = t().failed; } return; }
+  if (turn !== opening) return;
+  if (!saved.design || !saved.design.rooms) { loading = false; ready(); return fetchRooms(); }
+  ({ chosen = [], foot = [], people = [] } = saved.design); rooms = saved.design.rooms.map(room);
+  if (saved.design.photo) {
+    const img = new Image(), came = saved.picture && await new Promise(done => { img.onerror = () => done(false); img.onload = () => done(true); img.src = saved.picture; });
+    if (turn !== opening) return;
+    if (came) usePhoto(img, img.width, img.height, false); else { lost = true; $('noPhoto').hidden = false; $('makeMsg').textContent = t().lost; }
+  }
+  loading = false; ready(); draw(); panel(); values();
   try {
     const now = JSON.parse(await HOME.ask(ASK));
+    if (turn !== opening) return;
     rooms.forEach(r => { const a = now.areas.find(x => r.area && x.name === r.area); if (!a) return;
       for (const [list, found] of [[r.lights, a.lights], [r.sockets, a.sockets], [r.windows, { ...a.window, ...a.door }]]) entries(found, false).forEach(d => { if (![...r.lights, ...list].some(o => o.id === d.id || (list === r.sockets && o.name === d.name))) list.push(d); });
       r.climates = a.climate; r.temperatures = a.temperature; });
@@ -515,9 +531,12 @@ async function openPlan() {
   } catch (e) { console.error(e); }
 }
 function usePhoto(img, width, height, fresh) {
+  found();
   const canvas = el('canvas', { width, height }); canvas.getContext('2d').drawImage(img, 0, 0, width, height);
   photo = { canvas, width, height, url: canvas.toDataURL('image/jpeg', 0.8), fresh }; $('noPhoto').hidden = false; draw(); panel();
 }
+
+const found = () => { if (lost) { lost = false; ready(); $('makeMsg').textContent = ''; } };
 
 $('lang').onclick = () => { lang = lang === 'de' ? 'en' : 'de'; words(); };
 $('copy').onclick = async () => {
@@ -532,19 +551,21 @@ $('add').onclick = () => {
 };
 $('file').onchange = () => {
   const f = $('file').files[0]; if (!f) return;
-  const img = new Image(); img.onload = () => {
+  const img = new Image(), bad = () => { $('file').value = ''; $('makeMsg').textContent = t().badPhoto; }; img.onerror = bad; img.onload = () => {
+    if (!img.width || !img.height) return bad();
+    $('makeMsg').textContent = '';
     const k = Math.min(1, 1200 / Math.max(img.width, img.height));
     usePhoto(img, Math.round(img.width * k), Math.round(img.height * k), true);
   }; img.src = URL.createObjectURL(f);
 };
-$('noPhoto').onclick = () => { photo = null; $('file').value = ''; $('noPhoto').hidden = true; rooms.forEach(r => [r, ...r.parts].forEach(o => place(o, { x: o.x, y: o.y }))); draw(); panel(); };
+$('noPhoto').onclick = () => { photo = null; found(); $('file').value = ''; $('noPhoto').hidden = true; rooms.forEach(r => [r, ...r.parts].forEach(o => place(o, { x: o.x, y: o.y }))); draw(); panel(); };
 $('make').onclick = make;
 if (HOME) {
   lang = HOME.language.startsWith('de') ? 'de' : 'en';
   document.documentElement.classList.toggle('dark', HOME.dark); document.documentElement.classList.toggle('light', !HOME.dark);
   $('web').hidden = true; $('inHome').hidden = false; $('dlRow').hidden = true;
   $('menu').hidden = false; $('menu').onclick = HOME.menu;
-  $('fetch').onclick = fetchRooms;
+  $('fetch').onclick = () => failed ? openPlan() : fetchRooms();
   const which = $('which'); HOME.plans.forEach(p => which.append(el('option', { value: p.entry_id, textContent: p.title }))); which.hidden = HOME.plans.length < 2;
   which.onchange = () => { HOME.entry = which.value; openPlan(); };
 }

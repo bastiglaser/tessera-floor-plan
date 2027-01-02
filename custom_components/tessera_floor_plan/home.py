@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 import time
 from typing import Any
@@ -24,6 +25,7 @@ class Home:
         self.hass = hass
         self.entry_id = entry_id
         self.data: dict[str, Any] = {}
+        self._saving = asyncio.Lock()
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry_id}")
         self._file = Path(hass.config.path(STORAGE_DIR, f"{DOMAIN}.{entry_id}.picture"))
 
@@ -43,12 +45,13 @@ class Home:
 
     async def save(self, design: dict[str, Any], plan: dict[str, Any], picture: bytes | None) -> None:
         """Keep a plan and, when there is a new one, its picture; the entities follow."""
-        stamp = self.stamp
-        if picture is not None:
-            await self.hass.async_add_executor_job(self._write, picture)
-            stamp = max(int(time.time()), stamp + 1)
-        self.data = {"design": design, "plan": plan, "stamp": stamp}
-        await self._store.async_save(self.data)
+        async with self._saving:  # one after the other, so a plan keeps the picture it came with
+            stamp = self.stamp
+            if picture is not None:
+                await self.hass.async_add_executor_job(self._write, picture)
+                stamp = max(int(time.time()), stamp + 1)
+            self.data = {"design": design, "plan": plan, "stamp": stamp}
+            await self._store.async_save(self.data)
         async_dispatcher_send(self.hass, SIGNAL.format(self.entry_id))
 
     async def picture(self) -> bytes | None:
