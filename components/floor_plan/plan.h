@@ -251,9 +251,16 @@ inline std::string degrees(float v, char mark, bool whole) {
   return out;
 }
 
+// Percent of a length in pixels. A sensor by hand may say anything: no number is 0, and none is far off the glass.
+inline int part_of(int length, float percent) {
+  if (!std::isfinite(percent)) return 0;
+  return static_cast<int>(static_cast<float>(length) * (percent < -200 ? -200 : percent > 300 ? 300 : percent) / 100);
+}
+
 // The next set temperature for a tap on + or -: on the thermostat's own steps and within its range.
 inline float stepped(const Heater &h, float now, int way) {
-  const float next = std::round(now / h.step) * h.step + way * h.step;
+  const float step = h.step < 0.1f ? 0.1f : h.step;
+  const float next = std::round(now / step) * step + way * step;
   return next < h.low ? h.low : next > h.high ? h.high : next;
 }
 

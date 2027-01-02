@@ -190,7 +190,7 @@ class PlanTile : public tessera::Tile {
     show(s, shade_ > 0 && plan_->has_lamps(room) && !plan_->lit(room));
     lv_obj_set_style_radius(s, round ? ui::px(6) : 0, 0);
     lv_obj_set_pos(s, at_x(x) + in_x_, at_y(y) + in_y_);
-    lv_obj_set_size(s, box_w_ * w / 100, box_h_ * h / 100);
+    lv_obj_set_size(s, part_of(box_w_, w), part_of(box_h_, h));
   }
 
   void open(int room, const std::string &title) {
@@ -425,8 +425,8 @@ class PlanTile : public tessera::Tile {
     if (on) lv_obj_remove_flag(part, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(part, LV_OBJ_FLAG_HIDDEN);
   }
-  int at_x(float percent) const { return box_x_ + static_cast<int>(box_w_ * percent / 100); }
-  int at_y(float percent) const { return box_y_ + static_cast<int>(box_h_ * percent / 100); }
+  int at_x(float percent) const { return box_x_ + part_of(box_w_, percent); }
+  int at_y(float percent) const { return box_y_ + part_of(box_h_, percent); }
 
   FloorPlan *plugin_;
   Plan *plan_ = nullptr;
@@ -540,6 +540,7 @@ class RoomCard : public tessera::Card {
       const Key &k = key_[i];
       if (p.x < k.x || p.x >= k.x + k.w || p.y < k.y || p.y >= k.y + k.h) continue;
       if (k.device != ALL_OFF) {
+        if (k.device >= plan_->devices) return;   // the plan got shorter while the card is open
         const Device &d = plan_->device[k.device];
         if (d.there && d.entity[0]) tessera::wish(d.entity, tessera::Wish::ON_OFF, d.on ? "off" : "on");
         return;

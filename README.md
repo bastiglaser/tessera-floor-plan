@@ -37,8 +37,6 @@ pictures are part of Home Assistant's backups. Needs Home Assistant 2026.2 or la
 Only for those who would rather write YAML, or cannot use the Marketplace. The [set-up page on the web](https://bastiglaser.github.io/tessera-floor-plan/) writes the
 file and draws the picture for you in the browser; the steps below do it all by hand.
 
-## Set up by hand
-
 You need four things: the plugin, a picture, one file and one sensor. To see it work first, take the example picture
 [`examples/floorplan.png`](examples/floorplan.png) and come back for your own later.
 
@@ -119,7 +117,8 @@ Up to six, each a block in `values`.
 ## Good to know
 
 - **Limits.** 12 rooms, 32 lamps and sockets, 24 keys on one room's card, 6 values. Tessera gives a tile about 2.6 KB, so long entity ids and
-  many devices fill it sooner; what does not fit is missing at the end of the list. An entity id may be up to 47 letters.
+  many devices fill it sooner; what does not fit is missing at the end of the list. An entity id may be up to 47 letters;
+  a lamp, socket or thermostat with a longer one is shown but cannot be switched.
 - **The light of each lamp.** The plugin shows whatever picture the sensor names, so Home Assistant may draw it: a template
   sensor with a trigger on the lamps can run a `shell_command` that writes the picture, and put the state of the lamps into the address
   in the image's `url` (`?v=...`). The screen then asks for it anew. Set the shade to 0.

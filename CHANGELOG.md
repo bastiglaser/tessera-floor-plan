@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.1
+
+- Fixed: a device with an entity id of more than 47 letters reached the screen cut off, and half an id can be another device's. It is shown now and not switched, and the
+  set-up page says so. By hand: take the new `tessera_floor_plan.jinja`.
+- Fixed: saving failed when a name had an emoji where the page cuts it.
+- Fixed: saving while another plan was opening could put one plan's rooms into the other, and a picture of one's own that did not load was replaced by a drawn one.
+- Fixed: two saves at once could fail or leave a plan with the other's picture.
+- Fixed: an open room's card could still switch a device that had just left the plan.
+- Fixed: a corner dragged over another side could fold a room over itself, and the screen got the wrong parts.
+- Safer: the set-up page may load nothing but its own files and send nothing anywhere, which the browser now enforces. The integration refuses plans far larger than a screen holds.
+
 ## 1.1.0
 
 - New: an integration for Home Assistant (`custom_components/`, through the Marketplace or HACS) with a set-up page in the sidebar. Rooms, picture, values, foot and people

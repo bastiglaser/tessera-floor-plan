@@ -29,5 +29,8 @@ int main() {
   for (int i = 0; i < 20; ++i) { p.line("B|a|0|b"); p.line("Z|1|x"); p.line("+|0|0|1|1"); } OK(p.feet == MAX_FOOT && p.people == MAX_PEOPLE && p.parts == MAX_PARTS);
   p.clear(); for (const char *l : {"R|0|0|9|9|a", "+|9|0|9|9", "L|on|1", "@light.1", "R|20|0|9|9|b", "L|on|2", "@light.2", "L|off|3", "@light.3", "P|on|4", "@switch.4", "L|on|5"}) p.line(l);
   OK(p.has_parts(0) && !p.has_parts(1)); OK(p.lamp_on(0, -1) && p.lamp_on(1, -1) && !p.lamp_on(2, -1) && !p.lamp_on(3, -1) && !p.lamp_on(4, -1)); OK(p.lamp_on(0, 0) && !p.lamp_on(1, 0));
+  OK(part_of(480, 50) == 240 && part_of(480, NAN) == 0 && part_of(480, 1e30f) == 1440 && part_of(480, -1e30f) == -960);
+  h = Heater{}; h.step = 1e-30f; OK(std::fabs(stepped(h, 21, 1) - 21.1f) < 1e-3);
+  p.clear(); for (const char *l : {"R|0|0|9|9|x", "L|on|long", "", "L|on|y", "@light.y"}) p.line(l); OK(p.devices == 2 && !p.device[0].entity[0] && !strcmp(p.device[1].entity, "light.y"));
   printf("%d checks, %d failed\n", n, bad); return bad != 0;
 }
