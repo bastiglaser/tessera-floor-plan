@@ -3,7 +3,7 @@ tiles:
   - tile: plan
     name: Home
     entity: sensor.tessera_floor_plan
-    sizes: [takeover]
+    sizes: [takeover, full]
   - tile: plan
     name: Grid
     entity: sensor.tessera_floor_plan
