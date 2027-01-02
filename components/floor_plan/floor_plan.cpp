@@ -43,7 +43,6 @@ class PlanTile : public tessera::Tile {
 
   void create(const tessera::TileContext &c) override {
     tile_ = c.tile;
-    plan_ = plugin_->plan_of(c.tile);
     ui::set_card_color(tessera::CardColor::INSTRUMENT);
     parent_ = c.parent;
     width_ = c.width, height_ = c.height;
@@ -102,10 +101,11 @@ class PlanTile : public tessera::Tile {
 
   void on_state(JsonObjectConst data) override {
     if (data["wait"].is<const char *>()) {
+      plan_->clear();   // no rooms of before under the word, and none a tap could open
       ui::set_text(word_, plugin_->text(!strcmp(data["wait"] | "", "too_large") ? "too_large" : "choose"));
+      paint();
       return;
     }
-    if (!plan_) return;
     FloorPlan::read(*plan_, data);
     const char *address = data["attributes"]["entity_picture"] | "";
     if (picture_) ui::set_picture(picture_, address, tessera::Fit::COVER);
@@ -126,7 +126,7 @@ class PlanTile : public tessera::Tile {
 
   void on_tap() override {
     const tessera::Point p = tessera::tap_point();
-    if (!plan_ || !plan_->rooms || p.x < 0 || p.y < top_ || box_w_ <= 0) return;
+    if (!plan_->rooms || p.x < 0 || p.y < top_ || box_w_ <= 0) return;
     for (int i = 0; i < plan_->feet; ++i) {
       const Foot &f = foot_[i];
       if (p.x < f.x || p.x >= f.x + f.w || p.y < f.y || p.y >= f.y + f.h) continue;
@@ -215,7 +215,7 @@ class PlanTile : public tessera::Tile {
 
   // The head takes the rows its values need, the picture the largest box of its shape in what is left.
   void lay_out() {
-    const int values = plan_ ? plan_->values : 0, gap = ui::px(4);
+    const int values = plan_->values, gap = ui::px(4);
     const int h = ui::line_height(Font::BODY) + ui::line_height(Font::TITLE);
     const int fit = std::max(1, std::min(values, width_ / ui::px(132)));
     const int rows = height_ >= 4 * h ? (values + fit - 1) / fit : 0;
@@ -236,7 +236,7 @@ class PlanTile : public tessera::Tile {
     }
     rows_ = rows, columns_ = columns;
     // The people stand at the end of the head's last row, and that row's values share what is left.
-    const int people = plan_ ? plan_->people : 0, face = ui::px(30);
+    const int people = plan_->people, face = ui::px(30);
     if (people && !rows) top_ = face + gap;
     else top_ = rows * (h + gap);
     faces_ = people ? people * face + (people - 1) * ui::px(3) : 0;
@@ -249,7 +249,7 @@ class PlanTile : public tessera::Tile {
       lv_obj_set_pos(face_[i].letter, 0, (face - ui::line_height(Font::TITLE)) / 2);
     }
     // The foot.
-    const int feet = plan_ && height_ >= 4 * h ? plan_->feet : 0, fh = ui::px(32);
+    const int feet = height_ >= 4 * h ? plan_->feet : 0, fh = ui::px(32);
     for (int i = 0; i < MAX_FOOT; ++i) {
       Foot &f = foot_[i];
       show(f.block, i < feet);
@@ -323,7 +323,6 @@ class PlanTile : public tessera::Tile {
   }
 
   void paint() {
-    if (!plan_) return;
     if (plan_->values != laid_ || plan_->feet != laid_feet_ || plan_->people != laid_people_) lay_out();
     share_last_row();
     for (int i = 0; i < plan_->feet; ++i) {
@@ -429,7 +428,8 @@ class PlanTile : public tessera::Tile {
   int at_y(float percent) const { return box_y_ + part_of(box_h_, percent); }
 
   FloorPlan *plugin_;
-  Plan *plan_ = nullptr;
+  // The tile's own, so no other floor ever writes into it. An open card of a room holds it too: the page may be gone.
+  std::shared_ptr<Plan> plan_ = std::make_shared<Plan>();
   int tile_ = -1, width_ = 0, height_ = 0, top_ = 0, box_x_ = 0, box_y_ = 0, box_w_ = 0, box_h_ = 0, shape_ = 70, shade_ = 45, laid_ = -1,
       laid_feet_ = 0, laid_people_ = 0, rows_ = 0, columns_ = 1, faces_ = 0, bottom_ = 0;
   int glass_w_ = 0, glass_h_ = 0, in_x_ = 0, in_y_ = 0;   // the glass, and where the tile's room lies in it
@@ -450,7 +450,7 @@ class RoomCard : public tessera::Card {
   explicit RoomCard(FloorPlan *plugin) : plugin_(plugin) {}
 
   void open(const tessera::CardContext &c) override {
-    plan_ = plugin_->open_plan;
+    plan_ = plugin_->open_plan.lock();
     room_ = plugin_->open_room;
     if (!there()) return;
     const bool all = room_ == FloorPlan::ALL_LAMPS;
@@ -622,26 +622,13 @@ class RoomCard : public tessera::Card {
   }
 
   FloorPlan *plugin_;
-  Plan *plan_ = nullptr;
+  std::shared_ptr<Plan> plan_;
   int room_ = -1, keys_ = 0, heat_y_ = 0, heat_h_ = 0, side_ = 0, width_ = 0, waited_ = 0;
   uint32_t seen_ = 0;
   float asked_ = NAN;
   Key key_[MAX_KEYS];
   lv_obj_t *about_ = nullptr, *target_ = nullptr, *flame_ = nullptr;
 };
-
-Plan *FloorPlan::plan_of(int tile) {
-  int place = -1;
-  for (int i = 0; i < MAX_PLANS; ++i) {
-    if (plan_[i] && tile_[i] == tile) return plan_[i];
-    if (!plan_[i] && place < 0) place = i;
-  }
-  if (place < 0) place = tile % MAX_PLANS;   // the layout changed often: the oldest place again
-  if (!plan_[place]) plan_[place] = new Plan();
-  plan_[place]->clear();
-  tile_[place] = tile;
-  return plan_[place];
-}
 
 void FloorPlan::read(Plan &plan, JsonObjectConst data) {
   plan.clear();

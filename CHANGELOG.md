@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+- Fixed: with a plan for each of several floors, two floors could share their rooms after tiles were added or moved a few times: one floor then showed the other's
+  rooms on its picture, and a tap opened the wrong room, until the screen restarted. Each tile keeps a plan of its own now.
+- Fixed: a tile without data ("Too much in the plan") still opened the rooms it had shown before.
+
 ## 1.2.0
 
 - Fixed: Tessera's app cuts the picture's address after 48 letters. By hand the picture then never loaded, and with a long name or after quick saves the screen showed an old one.
