@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.0
+
+- New in the integration: a second picture of your own, the same view with every lamp off. Each room then comes from the picture that fits its lamps, with real light instead
+  of a shade. The corners of a room can be moved for it, along slanted walls too. Set the tile's shade to 0. With one picture everything stays as it was.
+
 ## 1.2.2
 
 - Fixed: with a plan for each of several floors, two floors could share their rooms after tiles were added or moved a few times: one floor then showed the other's

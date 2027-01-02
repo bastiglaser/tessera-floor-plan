@@ -130,6 +130,9 @@ Up to six, each a block in `values`.
 - **Limits.** 12 rooms, 32 lamps and sockets, 24 keys on one room's card, 6 values. Tessera gives a tile about 2.6 KB, so long entity ids and
   many devices fill it sooner; what does not fit is missing at the end of the list. An entity id may be up to 47 letters;
   a lamp, socket or thermostat with a longer one is shown but cannot be switched.
+- **A picture of your own with real light.** With the integration: load a picture with every lamp on and, with "Picture with the lamps off", the same
+  view with every lamp off. Each room then comes from the picture that fits, lit from its first lamp on. Move the corners of the rooms onto the walls and
+  set the shade to 0. Light that falls through an open door ends at the room's edge, so closed doors in the picture work best.
 - **The light of each lamp.** The plugin shows whatever picture the sensor names, so Home Assistant may draw it: a template
   sensor with a trigger on the lamps can run a `shell_command` that writes the picture, and put the state of the lamps into the address
   in the image's `url` (`?v=...`). The screen then asks for it anew. Set the shade to 0.

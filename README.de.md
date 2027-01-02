@@ -131,6 +131,9 @@ Bis zu sechs, je ein Block in `values`.
 - **Grenzen.** 12 Räume, 32 Lampen und Steckdosen, 24 Tasten je Raumkarte, 6 Werte. Eine Kachel bekommt rund 2,6 KB, lange Entitätsnamen füllen sie
   schneller; was nicht passt, fehlt am Ende der Liste. Eine Entität darf bis zu 47 Zeichen lang sein;
   Lampen, Steckdosen und Thermostate mit längerer ID werden angezeigt, lassen sich aber nicht schalten.
+- **Eigenes Bild mit echtem Licht.** Mit der Integration: Lade ein Bild mit allen Lampen an und mit „Bild mit Lampen aus“ dieselbe Ansicht
+  mit allen Lampen aus. Jeder Raum kommt dann aus dem passenden Bild, hell ab der ersten Lampe. Zieh die Ecken der Räume auf die Wände und stell
+  den Schatten auf 0. Licht, das durch eine offene Tür fällt, endet an der Raumgrenze; am besten sind die Türen im Bild zu.
 - **Licht je Lampe.** Das Plugin zeigt das Bild, das der Sensor nennt. Home Assistant darf es also selbst zeichnen: Ein Template-Sensor mit den Lampen
   als Auslöser startet einen `shell_command`, der das Bild schreibt, und hängt den Zustand der Lampen an die `url` des Bildes (`?v=...`). Den Schatten dann auf 0.
 - **Anderes Bild bei Nacht.** die `url` des Bildes darf eine Vorlage sein:

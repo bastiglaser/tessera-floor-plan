@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.json import json_bytes
 
+from .blend import check
 from .const import DOMAIN, LAMPS
 from .sensor import lines
 
@@ -35,6 +36,9 @@ def _picture(value: Any) -> bytes:
 
 PERCENT = vol.All(vol.Coerce(float), vol.Range(min=-50, max=150))
 PLACE = vol.All([PERCENT], vol.Length(min=4, max=4))
+CORNER = vol.All([PERCENT], vol.Length(min=2, max=2))
+# For each room its outlines on the picture, which need not be right-angled.
+SHAPES = vol.All([vol.All([vol.All([CORNER], vol.Length(min=3, max=60))], vol.Length(max=13))], vol.Length(max=12))
 MANY = vol.Length(max=100)  # more than a screen holds, and few enough for Home Assistant to work out with every change
 DEVICES = vol.All(vol.Schema({vol.All(cv.string, vol.Length(max=64)): cv.entity_id}), MANY)
 TEXT = vol.All(cv.string, vol.Length(max=64))
@@ -79,6 +83,7 @@ def async_setup(hass: HomeAssistant) -> None:
     """Take the page's questions."""
     websocket_api.async_register_command(hass, ws_plans)
     websocket_api.async_register_command(hass, ws_save)
+    websocket_api.async_register_command(hass, ws_pictures)
 
 
 def _entity(hass: HomeAssistant, platform: str, unique_id: str) -> str | None:
@@ -98,6 +103,7 @@ def ws_plans(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
                 "title": entry.title,
                 "design": entry.runtime_data.data.get("design"),
                 "stamp": entry.runtime_data.stamp,
+                "two": entry.runtime_data.shapes is not None,
                 "image": _entity(hass, "image", f"{entry.entry_id}_picture"),
             }
             for entry in hass.config_entries.async_loaded_entries(DOMAIN)
@@ -112,6 +118,8 @@ def ws_plans(hass: HomeAssistant, connection: websocket_api.ActiveConnection, ms
         vol.Required("design"): dict,
         vol.Required("plan"): PLAN,
         vol.Optional("picture"): _picture,
+        vol.Optional("dark"): _picture,
+        vol.Optional("shapes"): SHAPES,
     }
 )
 @websocket_api.require_admin
@@ -122,11 +130,39 @@ async def ws_save(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
     if entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "This plan is gone")
         return
-    await entry.runtime_data.save(msg["design"], msg["plan"], msg.get("picture"))
+    home, shapes = entry.runtime_data, msg.get("shapes")
+    if shapes is not None:
+        if len(shapes) != len(msg["plan"]["rooms"]) or ("dark" not in msg and home.shapes is None):
+            connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "The picture with the lamps off is missing")
+            return
+        try:
+            for name in ("picture", "dark"):
+                if name in msg:
+                    await hass.async_add_executor_job(check, msg[name])
+        except Exception:  # noqa: BLE001 - whatever Pillow finds wrong with it
+            connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "A picture cannot be read")
+            return
+    await home.save(msg["design"], msg["plan"], msg.get("picture"), msg.get("dark"), shapes)
     connection.send_result(
         msg["id"],
         {
             "sensor": _entity(hass, "sensor", entry.entry_id),
             "bytes": len(json_bytes(lines(hass, msg["plan"]))),
         },
+    )
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/pictures", vol.Required("entry_id"): str})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_pictures(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The pictures of a plan as they were saved, for the page to open again."""
+    entry = hass.config_entries.async_get_entry(msg["entry_id"])
+    if entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "This plan is gone")
+        return
+    lit, dark = await entry.runtime_data.pictures()
+    connection.send_result(
+        msg["id"],
+        {name: raw and base64.b64encode(raw).decode() for name, raw in (("picture", lit), ("dark", dark))},
     )
