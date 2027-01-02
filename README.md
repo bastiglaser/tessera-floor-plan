@@ -32,6 +32,8 @@ rooms and the picture, the plugin in Tessera shows them.
 Change something later on the same page and save: the screen follows, without a build. For another floor add the integration once more. The plans and
 pictures are part of Home Assistant's backups. Needs Home Assistant 2026.2 or later.
 
+**Lamp signal:** in the tile's settings choose the entity "Switched" of your plan (by hand: `binary_sensor.tessera_floor_plan_switched`). Tessera sends a sensor at most every 5 seconds; with the signal a switched lamp shows at once.
+
 ## Set up by hand
 
 Only for those who would rather write YAML, or cannot use the Marketplace. The [set-up page on the web](https://bastiglaser.github.io/tessera-floor-plan/) writes the

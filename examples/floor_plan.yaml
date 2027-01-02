@@ -7,7 +7,7 @@ template:
       - name: Tessera plan
         unique_id: tessera_plan_picture
         url: http://127.0.0.1:8123/local/floorplan.png
-  # Written when something is switched, and readings (temperatures, power) only every 30 seconds: Tessera's app sends a
+  # Written when something is switched, and readings (temperatures, power) only every 10 seconds: Tessera's app sends a
   # screen at most one change of a sensor in five seconds, so a value that changes all the time would hold a lamp back.
   # Name your lamps, sockets, windows and thermostats here.
   - triggers:
@@ -21,7 +21,7 @@ template:
           - binary_sensor.bathroom_air_it
           - climate.kitchen
       - trigger: time_pattern
-        seconds: "/30"
+        seconds: "/10"
       - trigger: homeassistant
         event: start
       - trigger: event
@@ -61,6 +61,20 @@ template:
                 {'icon': 'temperature', 'label': 'Outside', 'value': states('sensor.outside_temperature', rounded=True, with_unit=True)}
               ]
             ) }}
+
+  # Flips when a lamp or socket is switched. Choose it as "Lamp signal" of the tile: then a lamp shows at once.
+  - triggers:
+      - trigger: state
+        entity_id:
+          - light.kitchen
+          - light.worktop
+          - light.bathroom
+          - switch.coffee_machine
+    conditions: "{{ trigger.from_state is not none and trigger.from_state.state != trigger.to_state.state }}"
+    binary_sensor:
+      - name: Tessera floor plan switched
+        unique_id: tessera_floor_plan_switched
+        state: "{{ this.state | default('off') != 'on' }}"
 
 # The plan changes with every value in it, so keep it out of the database.
 recorder:

@@ -33,6 +33,8 @@ Bild, das Plugin in Tessera zeigt sie.
 Spätere Änderungen machst du auf derselben Seite: Speichern genügt, das Display folgt ohne neuen Bau. Für eine weitere Etage fügst du die Integration
 noch einmal hinzu. Pläne und Bilder sind in den Backups von Home Assistant enthalten. Nötig ist Home Assistant 2026.2 oder neuer.
 
+**Lampensignal:** In den Einstellungen der Kachel die Entität „Geschaltet“ deines Plans wählen (per Hand: `binary_sensor.tessera_floor_plan_switched`). Tessera sendet einen Sensor höchstens alle 5 Sekunden; mit dem Signal erscheint eine geschaltete Lampe sofort.
+
 ## Einrichten von Hand
 
 Nur für alle, die lieber YAML schreiben oder den Marketplace nicht nutzen können. Die [Einrichtungsseite im Web](https://bastiglaser.github.io/tessera-floor-plan/) schreibt

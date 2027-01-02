@@ -10,7 +10,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
-from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import (
     TrackTemplate,
@@ -20,7 +20,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.template import Template
 
-from .const import DOMAIN, LAMPS, SIGNAL
+from .const import DOMAIN, LAMPS, SIGNAL, SWITCHED
 from .home import FloorPlanEntry, Home
 
 # Puts the entities' values in, then asks the macro. What a person typed reaches it as data, never as a template.
@@ -39,7 +39,7 @@ CALL = """
 # Lines that only carry a reading. Tessera's app sends a screen at most one change of a sensor in five seconds, so
 # readings that change all the time would hold back a lamp: alone, they are written this often.
 READINGS = ("V|", "B|", "T|")
-PACE = 30.0
+PACE = 10.0
 PICTURE_MAX = 48  # Tessera's app cuts a text attribute here
 EMPTY: dict[str, Any] = {"rooms": [], "values": [], "foot": [], "people": []}
 
@@ -51,6 +51,10 @@ def _source() -> str:
 
 def _urgent(plan: list[str]) -> list[str]:
     return [line for line in plan if not line.startswith(READINGS)]
+
+
+def _switches(plan: list[str]) -> list[str]:
+    return [line for line in plan if line.startswith(("L|", "P|"))]
 
 
 def lines(hass: HomeAssistant, plan: dict[str, Any]) -> list[str]:
@@ -139,10 +143,13 @@ class PlanSensor(SensorEntity):
             self._later()
             self._later = None
         self._written = self.hass.loop.time()
+        switched = _switches(self._latest) != _switches(self._attr_extra_state_attributes["plan"])
         self._attr_native_value = "ok" if self._home.plan.get("rooms") else "empty"
         self._attr_extra_state_attributes = {"plan": self._latest}
         self._attr_entity_picture = self._picture()
         self.async_write_ha_state()
+        if switched:
+            async_dispatcher_send(self.hass, SWITCHED.format(self._home.entry_id))
 
     def _picture(self) -> str | None:
         """Where Tessera's app gets the picture, signed in as itself. Without the image's own key, which changes every five

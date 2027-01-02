@@ -4,9 +4,22 @@
       "user": {
         "title": "Grundriss hinzufügen",
         "description": "Gib dem Grundriss einen Namen. Öffne danach **Grundriss** in der Seitenleiste: Räume, Bild und Werte stellst du dort ein. Bei mehreren Etagen legst du je Etage einen Grundriss an.",
-        "data": { "name": "Name" }
+        "data": {
+          "name": "Name"
+        }
       }
     }
   },
-  "entity": { "image": { "picture": { "name": "Bild" } } }
+  "entity": {
+    "image": {
+      "picture": {
+        "name": "Bild"
+      }
+    },
+    "binary_sensor": {
+      "switched": {
+        "name": "Geschaltet"
+      }
+    }
+  }
 }

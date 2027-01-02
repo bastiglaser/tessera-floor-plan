@@ -40,7 +40,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: FloorPlanEntry) -> bool:
     entry.runtime_data = Home(hass, entry.entry_id)
     await entry.runtime_data.load()
     await hass.config_entries.async_forward_entry_setups(entry, [Platform.IMAGE])
-    await hass.config_entries.async_forward_entry_setups(entry, [Platform.SENSOR])
+    await hass.config_entries.async_forward_entry_setups(entry, [Platform.SENSOR, Platform.BINARY_SENSOR])
     if PANEL not in hass.data.get(frontend.DATA_PANELS, {}):
         await panel_custom.async_register_panel(
             hass,
@@ -56,7 +56,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: FloorPlanEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: FloorPlanEntry) -> bool:
     """Take one plan down, and the page with the last."""
-    if not await hass.config_entries.async_unload_platforms(entry, [Platform.IMAGE, Platform.SENSOR]):
+    if not await hass.config_entries.async_unload_platforms(entry, [Platform.IMAGE, Platform.SENSOR, Platform.BINARY_SENSOR]):
         return False
     if all(other is entry for other in hass.config_entries.async_loaded_entries(DOMAIN)):
         frontend.async_remove_panel(hass, PANEL)

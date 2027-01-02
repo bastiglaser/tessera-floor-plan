@@ -435,6 +435,7 @@ function sensor(places, stamp) {
   const shown = a => lines(a.map(({ entity: id, ...v }) => `${literal(v).slice(0, -1)}, 'value': ${id === LAMPS ? `${literal(lights)} | select('is_state', 'on') | list | count` : `states(${q(id)}, rounded=True, with_unit=True)`}}`));
   const body = MACRO + `\n{{ plan(rooms=[\n${lines(p.rooms.map(literal))}\n], values=[\n${shown(p.values)}\n], foot=[\n${shown(p.foot)}\n], people=[\n${lines(p.people.map(literal))}\n]) }}`;
   const switched = [...new Set(JSON.stringify([p.rooms, p.people]).match(/\b(light|switch|climate|binary_sensor|person|input_boolean|fan|cover)\.[a-z0-9_]+/g) || [])];
+  const lamps = [...new Set(p.rooms.flatMap(r => [...Object.values(r.lights || {}), ...Object.values(r.sockets || {})]))];
   return `# Made by the set-up page of the Tessera plugin Floor plan: https://github.com/bastiglaser/tessera-floor-plan
 template:
   # The picture as an image entity. Home Assistant fetches the file from itself; Tessera cannot read /local/ directly.
@@ -443,11 +444,11 @@ template:
       - name: Tessera plan
         unique_id: tessera_plan_picture
         url: http://127.0.0.1:8123/local/floorplan.png?v=${stamp}
-  # Written when something is switched, and readings only every 30 seconds: Tessera's app sends a screen at most one
+  # Written when something is switched, and readings only every 10 seconds: Tessera's app sends a screen at most one
   # change of a sensor in five seconds, so a value that changes all the time would hold a lamp back.
   - triggers:
 ${switched.length ? `      - trigger: state\n        entity_id:\n${switched.map(id => '          - ' + id).join('\n')}\n` : ''}      - trigger: time_pattern
-        seconds: "/30"
+        seconds: "/10"
       - trigger: homeassistant
         event: start
       - trigger: event
@@ -462,6 +463,17 @@ ${switched.length ? `      - trigger: state\n        entity_id:\n${switched.map(
           plan: >-
 ${body.split('\n').map(l => l.trim() ? '            ' + l.trim() : '').filter(Boolean).join('\n')}
 
+${lamps.length ? `  # Flips when a lamp or socket is switched. Choose it as "Lamp signal" of the tile: then a lamp shows at once.
+  - triggers:
+      - trigger: state
+        entity_id:
+${lamps.map(id => '          - ' + id).join('\n')}
+    conditions: "{{ trigger.from_state is not none and trigger.from_state.state != trigger.to_state.state }}"
+    binary_sensor:
+      - name: Tessera floor plan switched
+        unique_id: tessera_floor_plan_switched
+        state: "{{ this.state | default('off') != 'on' }}"
+` : ''}
 # The plan changes with every value in it, so keep it out of the database.
 recorder:
   exclude:
