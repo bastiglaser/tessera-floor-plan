@@ -12,7 +12,12 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.event import TrackTemplate, TrackTemplateResultInfo, async_track_template_result
+from homeassistant.helpers.event import (
+    TrackTemplate,
+    TrackTemplateResultInfo,
+    async_call_later,
+    async_track_template_result,
+)
 from homeassistant.helpers.template import Template
 
 from .const import DOMAIN, LAMPS, SIGNAL
@@ -31,12 +36,21 @@ CALL = """
 {%- for v in values -%}{%- set ns.values = ns.values + [dict(v, value=shown(v.entity))] -%}{%- endfor -%}
 {%- for v in foot -%}{%- set ns.foot = ns.foot + [dict(v, value=shown(v.entity))] -%}{%- endfor -%}
 {{ plan(rooms=rooms, values=ns.values, foot=ns.foot, people=people) }}"""
+# Lines that only carry a reading. Tessera's app sends a screen at most one change of a sensor in five seconds, so
+# readings that change all the time would hold back a lamp: alone, they are written this often.
+READINGS = ("V|", "B|", "T|")
+PACE = 30.0
+PICTURE_MAX = 48  # Tessera's app cuts a text attribute here
 EMPTY: dict[str, Any] = {"rooms": [], "values": [], "foot": [], "people": []}
 
 
 @cache
 def _source() -> str:
     return (Path(__file__).parent / "tessera_floor_plan.jinja").read_text(encoding="utf-8") + CALL
+
+
+def _urgent(plan: list[str]) -> list[str]:
+    return [line for line in plan if not line.startswith(READINGS)]
 
 
 def lines(hass: HomeAssistant, plan: dict[str, Any]) -> list[str]:
@@ -70,6 +84,9 @@ class PlanSensor(SensorEntity):
         )
         self._attr_extra_state_attributes = {"plan": []}
         self._tracked: TrackTemplateResultInfo | None = None
+        self._written = 0.0
+        self._later: Any = None
+        self._latest: list[str] = []
 
     async def async_added_to_hass(self) -> None:
         """Follow the plan and everything in it."""
@@ -84,6 +101,9 @@ class PlanSensor(SensorEntity):
         if self._tracked:
             self._tracked.async_remove()
             self._tracked = None
+        if self._later:
+            self._later()
+            self._later = None
 
     @callback
     def _follow(self) -> None:
@@ -98,14 +118,43 @@ class PlanSensor(SensorEntity):
     @callback
     def _changed(self, event: Any, updates: list[Any]) -> None:
         result = updates[-1].result
-        if isinstance(result, list):  # else an error, which Home Assistant has logged: keep the last plan
-            self._attr_native_value = "ok" if self._home.plan.get("rooms") else "empty"
-            self._attr_extra_state_attributes = {"plan": result}
-            self._attr_entity_picture = self._picture()
-            self.async_write_ha_state()
+        if not isinstance(result, list):  # an error, which Home Assistant has logged: keep the last plan
+            return
+        self._latest = result
+        wait = self._written + PACE - self.hass.loop.time()
+        # `event` is None when the plan itself was read anew (a save, a start).
+        if (
+            event is None
+            or wait <= 0
+            or self._picture() != self._attr_entity_picture
+            or _urgent(result) != _urgent(self._attr_extra_state_attributes["plan"])
+        ):
+            self._write()
+        elif not self._later:
+            self._later = async_call_later(self.hass, wait, self._write)
+
+    @callback
+    def _write(self, _now: Any = None) -> None:
+        if self._later:
+            self._later()
+            self._later = None
+        self._written = self.hass.loop.time()
+        self._attr_native_value = "ok" if self._home.plan.get("rooms") else "empty"
+        self._attr_extra_state_attributes = {"plan": self._latest}
+        self._attr_entity_picture = self._picture()
+        self.async_write_ha_state()
 
     def _picture(self) -> str | None:
         """Where Tessera's app gets the picture, signed in as itself. Without the image's own key, which changes every five
-        minutes and would make the screen fetch the same picture again each time; `v` changes with the picture."""
-        image = er.async_get(self.hass).async_get_entity_id("image", DOMAIN, f"{self._home.entry_id}_picture")
-        return f"/api/image_proxy/{image}?v={self._home.stamp}" if image and self._home.stamp else None
+        minutes and would make the screen fetch the same picture again each time; `v` changes with the picture. The app
+        cuts the address after 48 letters, so it is kept short: a long entity id of the image is renamed."""
+        registry = er.async_get(self.hass)
+        image = registry.async_get_entity_id("image", DOMAIN, f"{self._home.entry_id}_picture")
+        if not image or not self._home.stamp:
+            return None
+        version = f"?v={self._home.stamp % 65536:04x}"
+        if len(f"/api/image_proxy/{image}{version}") > PICTURE_MAX:
+            short = f"image.floor_plan_{self._home.entry_id[-6:].lower()}"
+            registry.async_update_entity(image, new_entity_id=short)
+            image = short
+        return f"/api/image_proxy/{image}{version}"

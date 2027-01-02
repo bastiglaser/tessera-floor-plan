@@ -4,16 +4,36 @@ template:
   # The picture as an image entity. Home Assistant fetches the file from itself; Tessera cannot read /local/ directly.
   # With HTTPS on Home Assistant write https:// and add `verify_ssl: false`.
   - image:
-      - name: Tessera floor plan picture
-        unique_id: tessera_floor_plan_picture
+      - name: Tessera plan
+        unique_id: tessera_plan_picture
         url: http://127.0.0.1:8123/local/floorplan.png
-  - sensor:
+  # Written when something is switched, and readings (temperatures, power) only every 30 seconds: Tessera's app sends a
+  # screen at most one change of a sensor in five seconds, so a value that changes all the time would hold a lamp back.
+  # Name your lamps, sockets, windows and thermostats here.
+  - triggers:
+      - trigger: state
+        entity_id:
+          - light.kitchen
+          - light.worktop
+          - light.bathroom
+          - switch.coffee_machine
+          - binary_sensor.kitchen_window
+          - binary_sensor.bathroom_air_it
+          - climate.kitchen
+      - trigger: time_pattern
+        seconds: "/30"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    sensor:
       - name: Tessera floor plan
         unique_id: tessera_floor_plan
         icon: mdi:floor-plan
         state: "ok"
-        # The image entity above. `v` changes with the picture, so the screen asks for it anew.
-        picture: "{{ state_attr('image.tessera_floor_plan_picture', 'entity_picture') }}&v={{ states('image.tessera_floor_plan_picture') | as_timestamp(0) | int }}"
+        # The image entity above. `v` changes with the picture, so the screen asks for it anew. Tessera's app cuts this
+        # address after 48 letters: keep it this short.
+        picture: "/api/image_proxy/image.tessera_plan?v={{ '%04x' % ((states('image.tessera_plan') | as_timestamp(0) | int) % 65536) }}"
         attributes:
           plan: >
             {% from 'tessera_floor_plan.jinja' import plan %}

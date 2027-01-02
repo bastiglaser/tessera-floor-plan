@@ -135,7 +135,7 @@ Up to six, each a block in `values`.
 |---|---|
 | "Choose the floor plan's sensor" | Choose the sensor in the tile's settings |
 | "The sensor has no rooms yet" | Look at `sensor.tessera_floor_plan` in Developer tools > States. Its `plan` must be a list. An error about `tessera_floor_plan.jinja`: step 3 |
-| A grey block instead of the picture | Open `http://<your Home Assistant>:8123/local/floorplan.png` in a browser. Nothing there: step 2. Else the sensor's `picture` must start with `/api/image_proxy/`, not `/local/`; with HTTPS see the comment in the example |
+| A grey block instead of the picture | Open `http://<your Home Assistant>:8123/local/floorplan.png` in a browser. Nothing there: step 2. Else the sensor's `picture` must start with `/api/image_proxy/`, not `/local/`, and be at most 48 letters long; with HTTPS see the comment in the example |
 | A room opens beside its place | Set the shape of the picture first, then read the rooms off the grid again |
 | A lamp does not switch | The name of its entity in the sensor is wrong, or it is unavailable: its key is grey |
 
