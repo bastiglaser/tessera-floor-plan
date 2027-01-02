@@ -40,6 +40,8 @@ const WORDS = {
     privacy: 'Everything happens in your browser. Nothing you enter leaves this page.',
     windows: 'Windows and doors', plate: 'Label on the picture', plates: { '': 'Temperature and icons', name: 'With the name', none: 'No label' }, spot: 'Place the label myself', form: 'Shape', forms: { rect: 'Rectangle', L: 'L shape', T: 'T shape', U: 'U shape', free: 'My own shape' }, turn: 'Turn', formHelp: 'Drag the round corners. A plus adds a corner there; a corner dragged onto the next one goes away.', corner: 'Corner', addCorner: 'Add a corner here', parts: 'The screen takes 12 parts for all rooms together. Give a room a simpler shape.', dropPart: 'Remove the last part', part: 'part', badPhoto: 'This browser cannot read that picture. Take a PNG or a JPEG.', long: n => `${n} of your devices have an id of more than 47 letters. The screen shows them but cannot switch them; give them a shorter id in Home Assistant.`, choose: 'Choose …', here: 'In this room', all: 'All',
     foot: 'Under the plan, up to four', lampsOn: 'Lamps that are on (a tap opens all lamps)', people: 'People, up to four', letter: 'Letter',
+    night: 'Picture with the lamps off', noNight: 'Without the second picture', nightHelp: 'Optional: the same view once more, with every lamp off. A room then comes from the picture that fits its lamps. Your first picture needs every lamp on.', nightSize: 'The second picture has another shape than the first. It must be the same view.',
+    lean: 'Move the corners for the light', leanHelp: 'Drag the round corners onto the walls of the room, slanted too. The dashed line is where light and dark meet; the room itself stays as it is.', straight: 'Back to the room\'s shape', noShade: 'Set the shade over dark rooms to <b>0 %</b>: the picture is dark there already.',
     home: { title: 'Floor plan', intro: 'Your home as a picture for a Tessera screen. Take your rooms over, put them in place, save.', s1: '1. Rooms', s1p: 'Your areas come with their lamps, thermostats, sensors and sockets. Taking them over again starts the plan afresh; nothing counts until you save.', fetch: 'Take my rooms over', failed: 'Home Assistant did not answer. Try again.', lost: 'Your own picture did not load. Reload this page, choose it again or let the page draw one. Until then nothing is saved, so the old one stays.',
       s3: '3. Save', make: 'Save', saving: 'Saving …', menu: 'Menu', which: 'Plan', privacy: 'The picture and your rooms stay in your Home Assistant.', noSave: why => `Not saved: ${why}`, big: 'Saved, but the plan is too large for one tile: the screen may leave out the last devices. Untick what you do not need, or split the home into two plans.',
       steps: (s, sensor) => ['Saved. Home Assistant keeps the picture and the sensor up to date by itself.', `The first time: in Tessera, add the plugin, place <b>Floor plan</b> on a page of its own and choose <code>${sensor}</code>.`, `There, set the shape of the picture to <b>${s} %</b>.`] } },
@@ -55,6 +57,8 @@ const WORDS = {
     privacy: 'Alles passiert in deinem Browser. Was du einträgst, verlässt diese Seite nicht.',
     windows: 'Fenster und Türen', plate: 'Schild im Bild', plates: { '': 'Temperatur und Icons', name: 'Mit Namen', none: 'Kein Schild' }, spot: 'Schild selbst platzieren', form: 'Form', forms: { rect: 'Rechteck', L: 'L-Form', T: 'T-Form', U: 'U-Form', free: 'Eigene Form' }, turn: 'Drehen', formHelp: 'Zieh die runden Ecken. Ein Plus fügt dort eine Ecke ein; eine Ecke, die du auf die nächste ziehst, verschwindet.', corner: 'Ecke', addCorner: 'Hier eine Ecke einfügen', parts: 'Das Display fasst 12 Raumteile für alle Räume zusammen. Gib einem Raum eine einfachere Form.', dropPart: 'Letzten Raumteil entfernen', part: 'Teil', badPhoto: 'Dieses Bild kann der Browser nicht lesen. Nimm ein PNG oder JPEG.', long: n => `${n} deiner Geräte haben eine ID mit mehr als 47 Zeichen. Das Display zeigt sie, kann sie aber nicht schalten; gib ihnen in Home Assistant eine kürzere ID.`, choose: 'Auswählen …', here: 'In diesem Raum', all: 'Alle',
     foot: 'Unter dem Grundriss, bis zu vier', lampsOn: 'Lampen, die an sind (Tipp öffnet alle Lampen)', people: 'Personen, bis zu vier', icons: { home: 'Haus', power: 'Leistung', energy: 'Energie', grid: 'Stromnetz', temperature: 'Temperatur', waste: 'Müll', plant: 'Pflanze', solar: 'Solar', battery: 'Batterie', lamp: 'Lampe', air: 'Luft', window: 'Fenster', heating: 'Heizung', plug: 'Steckdose' }, letter: 'Buchstabe',
+    night: 'Bild mit Lampen aus', noNight: 'Ohne zweites Bild', nightHelp: 'Freiwillig: dieselbe Ansicht noch einmal, mit allen Lampen aus. Jeder Raum kommt dann aus dem Bild, das zu seinen Lampen passt. Im ersten Bild müssen alle Lampen an sein.', nightSize: 'Das zweite Bild hat eine andere Form als das erste. Es muss dieselbe Ansicht sein.',
+    lean: 'Ecken für das Licht verschieben', leanHelp: 'Zieh die runden Ecken auf die Wände des Raums, auch schräg. An der gestrichelten Linie treffen sich Hell und Dunkel; der Raum selbst bleibt, wie er ist.', straight: 'Zurück zur Form des Raums', noShade: 'Den Schatten über dunklen Räumen auf <b>0 %</b> stellen: Das Bild ist dort schon dunkel.',
     home: { title: 'Grundriss', intro: 'Dein Zuhause als Bild für ein Tessera-Display. Räume übernehmen, zurechtschieben, speichern.', s1: '1. Räume', s1p: 'Deine Bereiche kommen mit Lampen, Thermostaten, Sensoren und Steckdosen. Erneutes Übernehmen fängt den Grundriss neu an; gültig wird alles erst beim Speichern.', fetch: 'Meine Räume übernehmen', failed: 'Home Assistant hat nicht geantwortet. Versuch es noch einmal.', lost: 'Dein eigenes Bild wurde nicht geladen. Lade die Seite neu, wähle es noch einmal oder lass eins zeichnen. Bis dahin wird nichts gespeichert, das alte bleibt also erhalten.',
       s3: '3. Speichern', make: 'Speichern', saving: 'Speichert …', menu: 'Menü', which: 'Grundriss', privacy: 'Bild und Räume bleiben in deinem Home Assistant.', noSave: why => `Nicht gespeichert: ${why}`, big: 'Gespeichert, aber der Grundriss ist zu groß für eine Kachel: Das Display lässt womöglich die letzten Geräte weg. Nimm Haken heraus, die du nicht brauchst, oder teile die Wohnung auf zwei Grundrisse auf.',
       steps: (s, sensor) => ['Gespeichert. Home Assistant hält Bild und Sensor von selbst aktuell.', `Beim ersten Mal: in Tessera das Plugin hinzufügen, <b>Grundriss</b> auf eine eigene Seite legen und <code>${sensor}</code> wählen.`, `Dort die Form des Bildes auf <b>${s} %</b> stellen.`] } } };
@@ -71,9 +75,9 @@ const BUDGET = 2400;   // bytes of a plan Tessera surely hands a tile whole
 const SHAPE = 70;   // the drawn picture: 1000 x 700
 
 let lang = (navigator.language || 'en').startsWith('de') ? 'de' : 'en';
-let rooms = [], picked = -1, known = { values: [] }, chosen = [], foot = [], people = [], photo = null;
+let rooms = [], picked = -1, known = { values: [] }, chosen = [], foot = [], people = [], photo = null, leaning = false;   // `photo.night`: the same view with the lamps off
 const t = () => HOME ? { ...WORDS[lang], ...WORDS[lang].home } : WORDS[lang];
-const room = more => ({ name: '', area: '', type: 'empty', lights: [], sockets: [], windows: [], climates: [], temperatures: [], climate: '', temperature: '', air: '', airWhen: '', parts: [], form: 'rect', shape: null, plate: '', spot: null, ...more });
+const room = more => ({ name: '', area: '', type: 'empty', lights: [], sockets: [], windows: [], climates: [], temperatures: [], climate: '', temperature: '', air: '', airWhen: '', parts: [], form: 'rect', shape: null, plate: '', spot: null, lean: null, ...more });
 
 function words() {
   document.documentElement.lang = lang;
@@ -186,6 +190,35 @@ function grabCorner(e, r, i) {
   };
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
+// The outline of a room for the light: its corners, each moved by `lean` (percent of the stage), so walls may be slanted.
+const square = r => r.shape ? corners(r) : [[r.x, r.y], [r.x + r.w, r.y], [r.x + r.w, r.y + r.h], [r.x, r.y + r.h]];
+const inside = v => Math.min(100, Math.max(0, v));
+function light(r) {
+  const p = square(r), by = r.lean && r.lean.length === p.length ? r.lean : p.map(() => [0, 0]);
+  return p.map((c, i) => [inside(c[0] + by[i][0]), inside(c[1] + by[i][1])]);
+}
+const outlines = r => [light(r), ...(r.shape ? [] : r.parts.map(square))];
+function leanTo(r, i, to) { const p = square(r), now = light(r); now[i] = to.map(inside); r.lean = now.map((c, k) => [c[0] - p[k][0], c[1] - p[k][1]]); }
+function lightLines() {
+  if (!photo || !photo.night) return [];
+  const svg = SVG('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none', class: 'glow' });
+  rooms.forEach((r, i) => outlines(r).forEach(p => svg.append(SVG('polygon', { points: p.map(c => c.join()).join(' '), ...(i === picked ? { class: 'sel' } : {}) }))));
+  return [svg];
+}
+function redrawLight(r, i) { $('stage').querySelectorAll('.glow,.dot,.plus').forEach(d => d.remove()); $('stage').append(...lightLines(), ...dots(r, i)); }
+function leanDots(r, i) {
+  return light(r).map((c, k) => {
+    const d = el('button', { type: 'button', className: 'dot lean', ariaLabel: `${t().corner} ${k + 1}` }); Object.assign(d.style, { left: c[0] + '%', top: c[1] + '%' });
+    d.onpointerdown = e => {
+      e.preventDefault(); const box = $('stage').getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+      const move = m => { leanTo(r, k, [c[0] + (m.clientX - sx) / box.width * 100, c[1] + (m.clientY - sy) / box.height * 100]); redrawLight(r, i); };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    };
+    d.onkeydown = e => { const m = { ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, -0.5], ArrowDown: [0, 0.5] }[e.key]; if (!m) return; e.preventDefault(); leanTo(r, k, [c[0] + m[0], c[1] + m[1]]); redrawLight(r, i); $('stage').querySelectorAll('.dot')[k].focus(); };
+    return d;
+  });
+}
 const SVG = (tag, set) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); Object.entries(set).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
 // What a shaped room adds to its box: the outline, the name in its largest piece and, when picked, its corners.
 function outline(r, b) {
@@ -195,6 +228,7 @@ function outline(r, b) {
   b.replaceChildren(name, svg, el('i')); b.classList.add('shaped');
 }
 function dots(r, i) {
+  if (i === picked && leaning && photo && photo.night) return leanDots(r, i);
   if (i !== picked || !r.shape) return [];
   const p = corners(r), dot = (kind, at, label) => { const d = el('button', { type: 'button', className: kind, ariaLabel: label, textContent: kind === 'plus' ? '+' : '' }); Object.assign(d.style, { left: at[0] + '%', top: at[1] + '%' }); return d; };
   return [...p.map((c, k) => { const n = p[(k + 1) % p.length], d = dot('plus', [(c[0] + n[0]) / 2, (c[1] + n[1]) / 2], t().addCorner); d.onclick = () => { addCorner(r, k); draw(); panel(); }; return d; }),
@@ -222,7 +256,7 @@ function draw() {
       e.preventDefault(); shift(r, o, start(r, o), d[0], d[1], e.shiftKey && !spot); boxes.get(o).focus();
     };
     return b;
-  })), ...rooms.flatMap(dots));
+  })), ...lightLines(), ...rooms.flatMap(dots));
 }
 function place(r, to) {
   const fix = photo ? v => Math.round(v * 2) / 2 : snap, w = r.w || 0, h = r.h || 0;
@@ -235,7 +269,7 @@ function shift(r, o, from, dx, dy, corner) {
   if (corner) { const f = from[0][1]; place(o, { w: f.w + dx, h: f.h + dy }); }
   else from.forEach(([p, f]) => place(p, { x: f.x + dx, y: f.y + dy }));
   from.forEach(([p]) => { if (boxes.has(p)) seat(p); });
-  if (r.shape) { $('stage').querySelectorAll('.dot,.plus').forEach(d => d.remove()); $('stage').append(...dots(r, rooms.indexOf(r))); }
+  if (r.shape || (photo && photo.night)) redrawLight(r, rooms.indexOf(r));
 }
 function grab(e, i, o, corner) {
   e.preventDefault();
@@ -292,12 +326,14 @@ function panel() {
   const spot = el('input', { type: 'checkbox', checked: !!r.spot }); spot.onchange = () => { r.spot = spot.checked ? { x: snap(r.x + r.w / 2), y: snap(r.y + r.h / 2) } : null; draw(); };
   const { free, ...ready } = t().forms, form = pickWord(r.form === 'free' ? { ...ready, free } : ready, r.form, v => {
     if (v === 'free') return;
-    Object.assign(r, { form: v, shape: v === 'rect' ? null : FORMS[v].map(p => [...p]), parts: [] }); draw(); panel();
+    Object.assign(r, { form: v, shape: v === 'rect' ? null : FORMS[v].map(p => [...p]), parts: [], lean: null }); draw(); panel();
   });
   const parts = el('div', { className: 'row' });
-  if (r.shape) parts.append(key(t().turn, () => { r.shape = r.shape.map(([u, v]) => [1 - v, u]); }), el('small', { textContent: t().formHelp }));
+  if (r.shape) parts.append(key(t().turn, () => { r.shape = r.shape.map(([u, v]) => [1 - v, u]); r.lean = null; }), el('small', { textContent: t().formHelp }));
   if (!r.shape && r.parts.length) parts.append(key(t().dropPart, () => r.parts.pop()));
-  p.replaceChildren(...field(t().name, name), ...field(t().form, form), parts, ...(photo ? [] : field(t().type, pickWord(t().types, r.type, v => { r.type = v; }))), ...ticks(t().lights, r.lights, 'light', 'lamp'),
+  const slant = el('div'), lean = el('input', { type: 'checkbox', checked: leaning }); lean.onchange = () => { leaning = lean.checked; draw(); panel(); };
+  if (photo && photo.night) slant.append(el('label', { className: 'tick' }, lean, el('span', { textContent: t().lean })), ...(leaning ? [el('small', { textContent: t().leanHelp }), el('div', { className: 'row' }, key(t().straight, () => { r.lean = null; }))] : []));
+  p.replaceChildren(...field(t().name, name), ...field(t().form, form), parts, slant, ...(photo ? [] : field(t().type, pickWord(t().types, r.type, v => { r.type = v; }))), ...ticks(t().lights, r.lights, 'light', 'lamp'),
     ...field(t().climate, entity('climate', r.climates, r.climate, v => { r.climate = v; }, 'climate.…')), ...field(t().temperature, entity('temperature', r.temperatures, r.temperature, v => { r.temperature = v; }, 'sensor.…')),
     ...ticks(t().windows, r.windows, 'binary_sensor', 'window'), ...ticks(t().sockets, r.sockets, 'switch', 'lamp'),
     ...field(t().air, entity('air', [], r.air, v => { r.air = v; }, 'binary_sensor.…')), ...field(t().airWhen, when),
@@ -512,16 +548,18 @@ let opening = 0, loading = false, saving = false, failed = false, lost = false;
 const ready = () => { $('make').disabled = loading || saving || failed || lost; };
 // Saves in Home Assistant. A picture of one's own goes only when it is new, so it is not packed again each time.
 async function keep(canvas, places, shape, say) {
-  const turn = opening, sent = photo, ask = { design: { rooms, chosen, foot, people, photo: !!photo }, plan: plan(places) };
+  const turn = opening, sent = photo, ask = { design: { rooms, chosen, foot, people, photo: !!photo }, plan: plan(places) }, night = photo && photo.night;
   if (!photo || photo.fresh) ask.picture = canvas.toDataURL(photo ? 'image/jpeg' : 'image/png', 0.9).split(',')[1];
+  if (night) { ask.shapes = rooms.map(r => outlines(r).map(p => p.map(c => c.map(v => +v.toFixed(2))))); if (night.fresh) ask.dark = night.canvas.toDataURL('image/jpeg', 0.9).split(',')[1]; }
   saving = true; ready(); say(t().saving);
   try {
     const got = await HOME.save(ask);
     if (sent) sent.fresh = false;
+    if (night) night.fresh = false;
     if (turn !== opening) return say('');   // another plan is on the page by now
     say([got.bytes > BUDGET ? t().big : '', tooLong()].filter(Boolean).join(' '));
     $('shot').src = canvas.toDataURL('image/jpeg', 0.9);
-    $('steps').innerHTML = t().steps(shape, got.sensor).map(s => `<li>${s}</li>`).join('');   // the page's own words, a number and an entity id
+    $('steps').innerHTML = [...t().steps(shape, got.sensor), ...(night ? [t().noShade] : [])].map(s => `<li>${s}</li>`).join('');   // the page's own words, a number and an entity id
     $('done').hidden = false; $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) { say(t().noSave(e && e.message || e)); } finally { saving = false; ready(); }
 }
@@ -532,16 +570,17 @@ async function fetchRooms() {
 // What was saved, with the lamps and sockets that came to its areas since, unticked.
 async function openPlan() {
   const turn = ++opening; loading = true; failed = lost = false; ready(); $('makeMsg').textContent = '';
-  rooms = []; chosen = []; foot = []; people = []; photo = null; picked = -1; $('done').hidden = true; $('pasteMsg').textContent = ''; $('noPhoto').hidden = true; draw(); panel(); values();
+  rooms = []; chosen = []; foot = []; people = []; photo = null; picked = -1; $('done').hidden = true; $('pasteMsg').textContent = ''; $('noPhoto').hidden = true; leaning = false; nightRow(); draw(); panel(); values();
   let saved;
   try { saved = await HOME.load(); } catch (e) { console.error(e); if (turn === opening) { loading = false; failed = true; ready(); $('pasteMsg').textContent = t().failed; } return; }
   if (turn !== opening) return;
   if (!saved.design || !saved.design.rooms) { loading = false; ready(); return fetchRooms(); }
   ({ chosen = [], foot = [], people = [] } = saved.design); rooms = saved.design.rooms.map(room);
   if (saved.design.photo) {
-    const img = new Image(), came = saved.picture && await new Promise(done => { img.onerror = () => done(false); img.onload = () => done(true); img.src = saved.picture; });
+    const show = src => new Promise(done => { const img = new Image(); img.onerror = () => done(null); img.onload = () => done(img); if (src) img.src = src; else done(null); });
+    const img = await show(saved.picture), dark = saved.dark && await show(saved.dark);
     if (turn !== opening) return;
-    if (came) usePhoto(img, img.width, img.height, false); else { lost = true; $('noPhoto').hidden = false; $('makeMsg').textContent = t().lost; }
+    if (img && (dark || !saved.dark)) { usePhoto(img, img.width, img.height, false); if (dark) useNight(dark, false); } else { lost = true; $('noPhoto').hidden = false; $('makeMsg').textContent = t().lost; }
   }
   loading = false; ready(); draw(); panel(); values();
   try {
@@ -556,8 +595,16 @@ async function openPlan() {
 function usePhoto(img, width, height, fresh) {
   found();
   const canvas = el('canvas', { width, height }); canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-  photo = { canvas, width, height, url: canvas.toDataURL('image/jpeg', 0.8), fresh }; $('noPhoto').hidden = false; draw(); panel();
+  const night = photo && photo.width === width && photo.height === height ? photo.night : null;   // another picture of the same size keeps its second one
+  photo = { canvas, width, height, url: canvas.toDataURL('image/jpeg', 0.8), fresh, night }; $('noPhoto').hidden = false; nightRow(); draw(); panel();
 }
+// The same view with the lamps off. Home Assistant puts the two together, so the page on the web does not offer it.
+function useNight(img, fresh) {
+  if (Math.abs(img.height / img.width / (photo.height / photo.width) - 1) > 0.02) { $('makeMsg').textContent = t().nightSize; return; }
+  const canvas = el('canvas', { width: photo.width, height: photo.height }); canvas.getContext('2d').drawImage(img, 0, 0, photo.width, photo.height);
+  photo.night = { canvas, fresh }; $('makeMsg').textContent = ''; nightRow(); draw(); panel();
+}
+function nightRow() { $('nightRow').hidden = !HOME || !photo; $('noNight').hidden = !(photo && photo.night); }
 
 const found = () => { if (lost) { lost = false; ready(); $('makeMsg').textContent = ''; } };
 
@@ -588,7 +635,13 @@ $('file').onchange = () => {
     usePhoto(img, Math.round(img.width * k), Math.round(img.height * k), true);
   }; img.src = URL.createObjectURL(f);
 };
-$('noPhoto').onclick = () => { photo = null; found(); $('file').value = ''; $('noPhoto').hidden = true; rooms.forEach(r => [r, ...r.parts].forEach(o => place(o, { x: o.x, y: o.y }))); draw(); panel(); };
+$('night').onchange = () => {
+  const f = $('night').files[0]; if (!f || !photo) return;
+  const img = new Image(), bad = () => { $('makeMsg').textContent = t().badPhoto; }; $('night').value = '';
+  img.onerror = bad; img.onload = () => { if (!photo) return; if (!img.width || !img.height) return bad(); useNight(img, true); }; img.src = URL.createObjectURL(f);
+};
+$('noNight').onclick = () => { if (photo) photo.night = null; leaning = false; nightRow(); draw(); panel(); };
+$('noPhoto').onclick = () => { photo = null; leaning = false; found(); nightRow(); $('file').value = ''; $('noPhoto').hidden = true; rooms.forEach(r => [r, ...r.parts].forEach(o => place(o, { x: o.x, y: o.y }))); draw(); panel(); };
 $('make').onclick = make;
 if (HOME) {
   lang = HOME.language.startsWith('de') ? 'de' : 'en';

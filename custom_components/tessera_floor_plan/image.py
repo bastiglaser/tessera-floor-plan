@@ -9,7 +9,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, SIGNAL
+from .const import DOMAIN, SIGNAL, SWITCHED
 from .home import FloorPlanEntry, Home
 
 
@@ -21,7 +21,7 @@ async def async_setup_entry(
 
 
 class PlanPicture(ImageEntity):
-    """The picture as the set-up page drew it."""
+    """The picture as the set-up page saved it, or put together from two."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "picture"
@@ -45,11 +45,20 @@ class PlanPicture(ImageEntity):
         self.async_on_remove(
             async_dispatcher_connect(self.hass, SIGNAL.format(self._home.entry_id), self._saved)
         )
+        self.async_on_remove(
+            async_dispatcher_connect(self.hass, SWITCHED.format(self._home.entry_id), self._switched)
+        )
 
     @callback
     def _saved(self) -> None:
         self._date()
         self.async_write_ha_state()
+
+    @callback
+    def _switched(self) -> None:
+        if self._home.shapes is not None and self._home.stamp:  # of two pictures, this one follows the lamps
+            self._attr_image_last_updated = dt_util.utcnow()
+            self.async_write_ha_state()
 
     async def async_image(self) -> bytes | None:
         """The picture's bytes, a PNG or a JPEG."""

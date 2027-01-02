@@ -38,6 +38,7 @@ label{display:block;font-size:14px;color:var(--soft);margin-top:10px}
 .shaped span{position:absolute;z-index:1;padding:6px 8px;overflow:hidden}.shaped i{pointer-events:auto;z-index:1}
 .dot,.plus{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;min-height:0;padding:0;border-radius:99px;justify-content:center;z-index:2;touch-action:none}
 .dot{background:var(--card);border:4px solid var(--key);cursor:move;z-index:3}.plus{width:22px;height:22px;font-size:16px;line-height:1;opacity:.85}
+.glow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}.glow polygon{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;opacity:.7}.glow .sel{stroke:#ffb020;opacity:1}.dot.lean{border-color:#ffb020}
 .photo .room:not(.shaped){background:color-mix(in srgb,var(--card) 40%,transparent)}
 .room.sel{background:var(--key);color:var(--on)}.photo .room.sel{background:color-mix(in srgb,var(--key) 65%,transparent)}
 .room i{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,currentColor 50%);opacity:.6}
@@ -62,6 +63,7 @@ pre{background:var(--tint);padding:10px;border-radius:8px;overflow:auto;font-siz
 <section>
 <h2 data-t="s2"></h2><p data-t="s2p"></p>
 <div class="row"><button type="button" id="add" data-t="add"></button><label class="btn" style="margin:0;color:inherit;font-size:16px"><span data-t="own"></span><input type="file" id="file" accept="image/*" hidden></label><button type="button" id="noPhoto" data-t="noPhoto" hidden></button></div>
+<div id="nightRow" hidden><div class="row"><label class="btn" style="margin:0;color:inherit;font-size:16px"><span data-t="night"></span><input type="file" id="night" accept="image/*" hidden></label><button type="button" id="noNight" data-t="noNight" hidden></button></div><p data-t="nightHelp"></p></div>
 <div class="two"><div><div id="stage"></div></div><div id="panel"></div></div>
 </section>
 

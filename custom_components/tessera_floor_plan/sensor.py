@@ -159,7 +159,7 @@ class PlanSensor(SensorEntity):
         image = registry.async_get_entity_id("image", DOMAIN, f"{self._home.entry_id}_picture")
         if not image or not self._home.stamp:
             return None
-        version = f"?v={self._home.stamp % 65536:04x}"
+        version = f"?v={self._home.version:04x}"
         if len(f"/api/image_proxy/{image}{version}") > PICTURE_MAX:
             short = f"image.floor_plan_{self._home.entry_id[-6:].lower()}"
             registry.async_update_entity(image, new_entity_id=short)

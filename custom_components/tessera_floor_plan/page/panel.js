@@ -38,6 +38,11 @@ class TesseraFloorPlanPanel extends HTMLElement {
       },
       load: async () => {
         const plan = (await plans()).find(p => p.entry_id === home.entry) || {}, image = plan.stamp && this._hass.states[plan.image];
+        // Of two pictures the image shows a mixture, so the page asks for both as they were saved.
+        if (plan.two) {
+          const got = await ask({ type: 'tessera_floor_plan/pictures', entry_id: home.entry }), url = raw => raw && `data:image/${raw.startsWith('iVBOR') ? 'png' : 'jpeg'};base64,${raw}`;
+          return { design: plan.design, picture: url(got.picture), dark: url(got.dark) || 'data:,' };
+        }
         return { design: plan.design, picture: image && `${image.attributes.entity_picture}&v=${plan.stamp}` };
       },
       save: what => ask({ type: 'tessera_floor_plan/save', entry_id: home.entry, ...what }),

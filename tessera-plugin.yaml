@@ -1,7 +1,7 @@
 # A picture of your home with what happens in it: the temperature, heating and airing in each room, the rooms that are
 # dark, and behind a tap a room's thermostat, lamps and sockets. All of it comes from one template sensor in Home Assistant.
 id: floor_plan
-version: 1.2.2
+version: 1.3.0
 api: "0.39"
 icon: home
 maintainer: bastiglaser
