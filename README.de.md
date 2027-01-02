@@ -17,6 +17,10 @@ Das Bild ist ein festes Bild: Es lässt sich nicht drehen oder zoomen.
 
 ## Einrichten
 
+[![Video: Grundriss einrichten und bedienen](docs/grundriss-video.jpg)](https://bastiglaser.github.io/tessera-floor-plan/grundriss-video.mp4)
+
+[Video ansehen](<https://bastiglaser.github.io/tessera-floor-plan/grundriss-video.mp4>) (2:40 Minuten, mit Ton): Einrichtung im Editor und Bedienung. Das Display im Video ist eine Simulation, die Wohnung ein Beispiel.
+
 Alles geht mit Maus oder Finger: keine Datei bearbeiten, kein YAML. Zwei Teile gehören zusammen: Die Integration in Home Assistant hält Räume und
 Bild, das Plugin in Tessera zeigt sie.
 

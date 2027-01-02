@@ -17,6 +17,10 @@ The picture is a picture: it does not turn or zoom.
 
 ## Set up
 
+[![Video: setting up and using the floor plan](docs/grundriss-video.jpg)](https://bastiglaser.github.io/tessera-floor-plan/grundriss-video.mp4)
+
+[Watch the video](<https://bastiglaser.github.io/tessera-floor-plan/grundriss-video.mp4>) (2:40 minutes, spoken in German): the set-up page and the screen in use. The screen in it is a simulation, the home an example.
+
 Everything is set with the mouse or a finger: no file to edit, no YAML. Two parts belong together: the integration in Home Assistant holds your
 rooms and the picture, the plugin in Tessera shows them.
 
