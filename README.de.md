@@ -142,6 +142,11 @@ Für alle Displays mit PSRAM; das CYD hat zu wenig Speicher. Geprüft auf Tesser
 
 ## Datenschutz
 
+**Was die Einrichtung ausliest und wohin es geht:** deine Bereiche mit Namen und Entitäts-IDs ihrer Lampen, Steckdosen, Thermostate, Temperatur-, Fenster- und
+Türsensoren sowie deine Leistungs-, Energie-, Temperatur- und Batteriesensoren (die Seite der Integration bietet auch deine übrigen Entitäten zur Auswahl an).
+Auf der Webseite kopierst du diese Antwort selbst hinein und sie bleibt in deinem Browser; die Integration speichert Plan und Bild in Home Assistant. Die Seite
+schickt nichts davon irgendwohin. (GitHub, wo die Webseite liegt, sieht deinen Aufruf.)
+
 Alles bleibt zwischen Home Assistant und deinem Display, ohne Dienst im Internet. Das Bild der Integration gibt nur Home
 Assistant selbst heraus. Bei der Einrichtung von Hand gilt: Dateien in `/config/www/` kann jeder ohne Anmeldung öffnen, der dein
 Home Assistant erreicht und den Namen kennt. Zeig im Bild also nur, was auch ein Gast sehen darf.
