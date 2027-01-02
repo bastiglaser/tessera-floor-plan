@@ -31,6 +31,8 @@
     "guide": "Raster zeigen",
     "guide_hint": "Linien alle 10 Prozent, um die Lage deiner Räume abzulesen. Danach wieder ausschalten.",
     "touch": "Timer bei Berührung starten",
-    "touch_hint": "Ein Timer-Helfer, der bei jeder Berührung des Displays startet. So kann eine Automation warten, die Seiten wechselt."
+    "touch_hint": "Ein Timer-Helfer, der bei jeder Berührung des Displays startet. So kann eine Automation warten, die Seiten wechselt.",
+    "signal": "Lampensignal",
+    "signal_hint": "Die Entität „Geschaltet“ deines Plans. Damit erscheint eine Lampe sofort; ohne sie kann es bis zu 5 Sekunden dauern."
   }
 }

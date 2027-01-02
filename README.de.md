@@ -33,6 +33,8 @@ Bild, das Plugin in Tessera zeigt sie.
 Spätere Änderungen machst du auf derselben Seite: Speichern genügt, das Display folgt ohne neuen Bau. Für eine weitere Etage fügst du die Integration
 noch einmal hinzu. Pläne und Bilder sind in den Backups von Home Assistant enthalten. Nötig ist Home Assistant 2026.2 oder neuer.
 
+**Lampensignal:** In den Einstellungen der Kachel die Entität „Geschaltet“ deines Plans wählen (per Hand: `binary_sensor.tessera_floor_plan_switched`). Tessera sendet einen Sensor höchstens alle 5 Sekunden; mit dem Signal erscheint eine geschaltete Lampe sofort.
+
 ## Einrichten von Hand
 
 Nur für alle, die lieber YAML schreiben oder den Marketplace nicht nutzen können. Die [Einrichtungsseite im Web](https://bastiglaser.github.io/tessera-floor-plan/) schreibt
@@ -130,7 +132,7 @@ Bis zu sechs, je ein Block in `values`: `label` und `value` (je bis 16 Zeichen),
 |---|---|
 | „Wähle den Sensor des Grundrisses“ | Sensor in den Einstellungen der Kachel wählen |
 | „Der Sensor hat noch keine Räume“ | `sensor.tessera_floor_plan` unter Entwicklerwerkzeuge > Zustände ansehen: `plan` muss eine Liste sein. Fehler zu `tessera_floor_plan.jinja`: Schritt 3 |
-| Grauer Block statt Bild | `http://<dein Home Assistant>:8123/local/floorplan.png` im Browser öffnen. Kommt nichts: Schritt 2. Sonst muss `picture` im Sensor mit `/api/image_proxy/` beginnen, nicht mit `/local/`; bei HTTPS siehe Kommentar im Beispiel |
+| Grauer Block statt Bild | `http://<dein Home Assistant>:8123/local/floorplan.png` im Browser öffnen. Kommt nichts: Schritt 2. Sonst muss `picture` im Sensor mit `/api/image_proxy/` beginnen, nicht mit `/local/`, und darf höchstens 48 Zeichen lang sein; bei HTTPS siehe Kommentar im Beispiel |
 | Ein Raum öffnet neben seiner Stelle | Erst die Form des Bildes einstellen, dann die Räume neu am Raster ablesen |
 | Eine Lampe schaltet nicht | Entität falsch geschrieben oder nicht erreichbar: Die Taste ist grau |
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Fixed: Tessera's app cuts the picture's address after 48 letters. By hand the picture then never loaded, and with a long name or after quick saves the screen showed an old one.
+  The address is short now. By hand: take the new image and `picture` lines from the example.
+- Faster: temperatures, power and other readings are sent every 10 seconds, and the new setting "Lamp signal" shows a switched lamp at once. Choose
+  the entity "Switched" of your plan there; without it a lamp can wait up to 5 seconds.
+
 ## 1.1.1
 
 - Fixed: a device with an entity id of more than 47 letters reached the screen cut off, and half an id can be another device's. It is shown now and not switched, and the

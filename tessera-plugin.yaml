@@ -1,7 +1,7 @@
 # A picture of your home with what happens in it: the temperature, heating and airing in each room, the rooms that are
 # dark, and behind a tap a room's thermostat, lamps and sockets. All of it comes from one template sensor in Home Assistant.
 id: floor_plan
-version: 1.1.1
+version: 1.2.0
 api: "0.39"
 icon: home
 maintainer: bastiglaser
@@ -36,6 +36,7 @@ tiles:
       - { id: plates, kind: toggle, default: true, label: plates, hint: plates_hint }
       - { id: guide, kind: toggle, default: false, label: guide, hint: guide_hint }
       - { id: touch, kind: entity, domains: [timer], label: touch, hint: touch_hint }
+      - { id: signal, kind: entity, domains: [binary_sensor], label: signal, hint: signal_hint }
 
 cards:
   - { id: room, name: room_card }
