@@ -147,6 +147,11 @@ Guition 4-inch (480 x 480) and the Waveshare 7-inch (800 x 480).
 
 ## Privacy
 
+**What the set-up reads, and where it goes:** your areas with the names and entity ids of their lamps, sockets, thermostats, temperature, window and door
+sensors, and your power, energy, temperature and battery sensors (the integration's page also offers your other entities to choose from). On the web page you
+copy that answer over yourself and it stays in your browser; the integration saves the plan and its picture in Home Assistant. The page sends none of it
+anywhere. (GitHub, which hosts the web page, sees that you opened it.)
+
 Everything stays between Home Assistant and your screen. The plugin uses no service on the internet. The integration keeps the picture where only
 Home Assistant serves it. Set up by hand: files in `/config/www/` can be opened without
 signing in by anyone who can reach your Home Assistant and knows their name, so put nothing in the picture you would not show a guest.
