@@ -18,7 +18,7 @@
   },
   "app": {
     "name": "Floor plan",
-    "summary": "Your home as a picture: temperature, heating and lights per room, and a tap opens the room's controls.",
+    "summary": "Your home as a picture: temperature, heating and lights per room. Tap a room to control it.",
     "plan_name": "Floor plan",
     "plan_example": "Your home, room by room",
     "room_card": "Room",
