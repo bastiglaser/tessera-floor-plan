@@ -1,5 +1,7 @@
 # Floor plan
 
+**English** | [Deutsch](README.de.md)
+
 Your home as a picture on a [Tessera](https://github.com/MaxGramser/homeassistant_espscreen) screen, in 3D or flat. Each room shows
 its temperature and, as icons, whether it heats, whether airing helps and whether a window is open. A room whose lamps are all off gets
 darker. A tap on a room opens its thermostat, its lamps and its sockets.
@@ -17,9 +19,9 @@ The picture is a picture: it does not turn or zoom.
 
 ## Set up
 
-[![Video: setting up and using the floor plan](docs/grundriss-video.jpg)](https://bastiglaser.github.io/tessera-floor-plan/grundriss-video.mp4)
+[![Video: setting up and using the floor plan](docs/floor-plan-video.jpg)](https://bastiglaser.github.io/tessera-floor-plan/floor-plan-video.mp4)
 
-[Watch the video](<https://bastiglaser.github.io/tessera-floor-plan/grundriss-video.mp4>) (2:40 minutes, spoken in German): the set-up page and the screen in use. The screen in it is a simulation, the home an example.
+[Watch the video](<https://bastiglaser.github.io/tessera-floor-plan/floor-plan-video.mp4>) (3:04 minutes, in English): the set-up page and the screen in use. The screen in it is a simulation, the home an example.
 
 Everything is set with the mouse or a finger: no file to edit, no YAML. Two parts belong together: the integration in Home Assistant holds your
 rooms and the picture, the plugin in Tessera shows them.
@@ -35,6 +37,9 @@ rooms and the picture, the plugin in Tessera shows them.
 
 Change something later on the same page and save: the screen follows, without a build. For another floor add the integration once more. The plans and
 pictures are part of Home Assistant's backups. Needs Home Assistant 2026.2 or later.
+
+**Language:** the set-up page follows the language of Home Assistant, and the button at its top right switches between English and German. The texts on the
+screen follow the language Tessera builds it in.
 
 **Lamp signal:** in the tile's settings choose the entity "Switched" of your plan (by hand: `binary_sensor.tessera_floor_plan_switched`). Tessera sends a sensor at most every 5 seconds; with the signal a switched lamp shows at once.
 

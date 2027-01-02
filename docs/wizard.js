@@ -78,6 +78,7 @@ const room = more => ({ name: '', area: '', type: 'empty', lights: [], sockets: 
 function words() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t()[e.dataset.t]; });
+  $('menu').ariaLabel = t().menu || '';
   $('lang').textContent = lang === 'de' ? 'English' : 'Deutsch';
   $('done').hidden = true;
   panel(); values();
@@ -560,7 +561,14 @@ function usePhoto(img, width, height, fresh) {
 
 const found = () => { if (lost) { lost = false; ready(); $('makeMsg').textContent = ''; } };
 
-$('lang').onclick = () => { lang = lang === 'de' ? 'en' : 'de'; words(); };
+$('lang').onclick = () => {
+  const was = t(); lang = lang === 'de' ? 'en' : 'de'; const now = t();
+  for (const m of [$('pasteMsg'), $('makeMsg')]) {   // what the page said last, in the other language too
+    const k = Object.keys(was).find(k => was[k] === m.textContent);
+    if (k) m.textContent = now[k]; else if (m.textContent === was.got(rooms.length)) m.textContent = now.got(rooms.length);
+  }
+  draw(); words();
+};
 $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(ASK); } catch { const a = el('textarea', { value: ASK }); document.body.append(a); a.select(); document.execCommand('copy'); a.remove(); }
   $('copy').textContent = t().copied; setTimeout(() => { $('copy').textContent = t().copy; }, 1800);
