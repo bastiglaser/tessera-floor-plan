@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- Fixed: the language button of the set-up page left the last message and the names of the corners in the old language.
+- Both READMEs link to each other and hold the same.
+
 ## 1.2.0
 
 - Fixed: Tessera's app cuts the picture's address after 48 letters. By hand the picture then never loaded, and with a long name or after quick saves the screen showed an old one.

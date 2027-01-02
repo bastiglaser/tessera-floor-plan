@@ -1,5 +1,7 @@
 # Grundriss
 
+[English](README.md) | **Deutsch**
+
 Dein Zuhause als Bild auf einem [Tessera](https://github.com/MaxGramser/homeassistant_espscreen)-Display, in 3D oder flach. Jeder Raum zeigt
 seine Temperatur und als Icons, ob er heizt, ob Lüften hilft und ob ein Fenster offen ist. Sind alle Lampen eines Raums aus, wird er dunkler.
 Ein Tipp auf einen Raum öffnet Thermostat, Lampen und Steckdosen.
@@ -36,6 +38,9 @@ Bild, das Plugin in Tessera zeigt sie.
 
 Spätere Änderungen machst du auf derselben Seite: Speichern genügt, das Display folgt ohne neuen Bau. Für eine weitere Etage fügst du die Integration
 noch einmal hinzu. Pläne und Bilder sind in den Backups von Home Assistant enthalten. Nötig ist Home Assistant 2026.2 oder neuer.
+
+**Sprache:** Die Einrichtungsseite folgt der Sprache von Home Assistant und schaltet mit dem Knopf oben rechts zwischen Deutsch und Englisch um. Die Texte am
+Display folgen der Sprache, mit der Tessera es baut.
 
 **Lampensignal:** In den Einstellungen der Kachel die Entität „Geschaltet“ deines Plans wählen (per Hand: `binary_sensor.tessera_floor_plan_switched`). Tessera sendet einen Sensor höchstens alle 5 Sekunden; mit dem Signal erscheint eine geschaltete Lampe sofort.
 
@@ -93,9 +98,13 @@ Alles unter `lights` und `sockets` schaltet ein einziger Tipp, ohne Rückfrage. 
 
 ## Die Werte über dem Bild
 
-Bis zu sechs, je ein Block in `values`: `label` und `value` (je bis 16 Zeichen), `icon` (`home`, `power`, `energy`, `grid`, `temperature`, `waste`,
-`plant`, `solar`, `battery`, `lamp`, `air`, `window`, `heating`, `plug`) und `tone` für die Farbe des Icons (`0` ruhig, `1` Akzent, `2` aktiv,
-`3` Warnung, `4` gut).
+Bis zu sechs, je ein Block in `values`.
+
+| Schlüssel | Was |
+|---|---|
+| `label`, `value` | Der kleine und der große Text, je bis 16 Zeichen. Für `value` geht jede Vorlage |
+| `icon` | `home`, `power`, `energy`, `grid`, `temperature`, `waste`, `plant`, `solar`, `battery`, `lamp`, `air`, `window`, `heating` oder `plug` |
+| `tone` | Die Farbe des Icons: `0` ruhig, `1` Akzentfarbe des Displays, `2` aktiv, `3` Warnung, `4` gut |
 
 ## Fußzeile und Personen
 
@@ -142,8 +151,8 @@ Bis zu sechs, je ein Block in `values`: `label` und `value` (je bis 16 Zeichen),
 
 ## Displays
 
-Für alle Displays mit PSRAM; das CYD hat zu wenig Speicher. Geprüft auf Tesseras Prüfstand, der die echte Firmware am Computer ausführt: Guition
-4 Zoll (480 x 480) und Waveshare 7 Zoll (800 x 480).
+Für alle Displays mit PSRAM; das CYD hat zu wenig Speicher. Läuft auf einem Guition 4 Zoll und wurde auf Tesseras Prüfstand
+geprüft, der die echte Firmware am Computer ausführt: Guition 4 Zoll (480 x 480) und Waveshare 7 Zoll (800 x 480).
 
 ## Datenschutz
 
@@ -155,3 +164,7 @@ schickt nichts davon irgendwohin. (GitHub, wo die Webseite liegt, sieht deinen A
 Alles bleibt zwischen Home Assistant und deinem Display, ohne Dienst im Internet. Das Bild der Integration gibt nur Home
 Assistant selbst heraus. Bei der Einrichtung von Hand gilt: Dateien in `/config/www/` kann jeder ohne Anmeldung öffnen, der dein
 Home Assistant erreicht und den Namen kennt. Zeig im Bild also nur, was auch ein Gast sehen darf.
+
+## Gemacht von
+
+[bastiglaser](https://github.com/bastiglaser), mit Hilfe von KI. MIT-Lizenz. Die Einrichtungsseite zeichnet mit [three.js](https://threejs.org) (MIT, `docs/three.LICENSE.txt`).
